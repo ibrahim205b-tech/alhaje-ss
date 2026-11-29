@@ -17,7 +17,7 @@ AUD = ROOT / "assets" / "audio"
 WORK = AUD / "work2"
 WORK.mkdir(parents=True, exist_ok=True)
 SR = 48000
-OFF = 0.50          # voice starts half a second into the film (no black opening)
+OFF = 4.30          # a Quranic verse (on screen, silent) opens the film; the voice follows
 END_HOLD = 5.4      # the donation screen stays up after the last word
 rng = np.random.default_rng(11)
 
@@ -193,7 +193,11 @@ def pad(ch, t0, length, vel=0.5, octave=0, attack=1.8, bright=1700):
 
 S = {s["id"]: s for s in timeline["sentences"]}
 # 1. Charity (S1–S2): warm, open — F major colours
-t0, t1 = 0.0, S["S3"]["start"] - 0.4
+# verse: a held low tone and two distant piano notes
+add(strs, strings(41, OFF + 0.8, 0.30, attack=2.0, release=2.0, bright=800), 0.1)
+add(piano, felt_piano(72, 0.30, 2.5, 5), 0.7, 1.6, 0.3)
+add(piano, felt_piano(69, 0.26, 2.5, 5), 2.2, 1.6, -0.2)
+t0, t1 = OFF - 0.3, S["S3"]["start"] - 0.4
 seq = ["Fmaj9", "Bbmaj7", "Dm9", "C", "Fmaj9", "Bbmaj7"]
 span = (t1 - t0) / len(seq)
 for i, ch in enumerate(seq):
@@ -241,6 +245,7 @@ def noise(sec):
 
 sfx += lp(np.stack([noise(N / SR), noise(N / SR)], 1)[:N], 500) * 0.005          # room
 sh_t = an["azima"] - 0.4                                                           # light bloom shimmer
+add(sfx, lp(noise(2.0), 120) * np.exp(-np.linspace(0, 5, int(2.0 * SR))) * 0.25, OFF - 0.35)  # soft low hit as the voice enters
 sh = bp(noise(1.6), 3000, 11000) * np.sin(np.linspace(0, np.pi, int(1.6 * SR))) ** 2
 add(sfx, sh * 0.02, sh_t, p=0.0)
 hs, he = S["S3"]["start"] + 2.8, S["S4"]["end"]                                   # hospital air
