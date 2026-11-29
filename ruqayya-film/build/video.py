@@ -91,7 +91,7 @@ def grade(img, mode):
     return Image.fromarray((np.clip(a, 0, 1) * 255).astype(np.uint8))
 
 
-MODES = {"lamp": "warm", "tree": "warm", "portrait": "warm",
+MODES = {"tree": "warm", "portrait": "warm",
          "corridor": "cold", "iv": "cold", "card": "cold", "arm": "cold",
          "report": "doc", "door": "neutral", "exterior": "warm"}
 
@@ -454,8 +454,7 @@ def render(t, captions=True):
         drain = ease_io(lin(t, T_DRAIN, T_COR))
         out = 1 - lin(t, T_COR, T_COR + 0.45)
         sat = 1 - drain
-        stack = [("tree", SHUT, -2.2, 0.5, 0.35),
-                 ("lamp", AN["word_daw"] - 0.12, 1.4, 0.5, 0.55)]
+        stack = [("tree", SHUT, -1.6, 0.5, 0.35)]
         top = [s for s in stack if t >= s[1]][-1][0]
         bg_layer(cv, top, 0.30 * (1 - 0.5 * drain), out)
         for i, (nm, t0, rot, fx, fy) in enumerate(stack):

@@ -31,7 +31,6 @@ def igcrop(box):
     return ig.crop(tuple(int(v * k) for v in box))
 
 
-igcrop((310, 1336, 608, 1640)).save(OUT / "lamp.png")    # evening lamp, tea
 igcrop((618, 1336, 921, 1640)).save(OUT / "tree.png")    # trees and sky
 
 p = igcrop((69, 309, 181, 421)).convert("RGBA")          # profile portrait

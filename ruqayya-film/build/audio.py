@@ -430,7 +430,7 @@ def whoosh(sec=0.5, lo=300, hi=3000, g=0.05):
     return x * e * g
 
 
-for key in ("word_daw", "word_mamarrat", "word_akyas"):
+for key in ("word_mamarrat", "word_akyas"):
     add(sfx, whoosh(0.45, g=0.035), an[key] - 0.30, p=0.0)
 
 # paper as the report enters
