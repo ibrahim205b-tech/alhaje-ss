@@ -253,7 +253,7 @@ def text_img(text, fname, size, fill=IVORY, shadow=0.55, pad=40):
     return img
 
 
-@lru_cache(4096)
+@lru_cache(160)
 def blurred(key, r):
     img = text_img(*key)
     return img.filter(ImageFilter.GaussianBlur(r)) if r > 0.2 else img
