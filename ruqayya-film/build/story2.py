@@ -108,7 +108,7 @@ em = em.resize((int(em.width * eh / em.height), eh), Image.LANCZOS)
 gap = 24
 tw = c3.width + gap + em.width
 xr = (W + tw) / 2
-cv.alpha_composite(c3, (int(xr - c3.width), int(2680 - c3.height / 2)))
+cput(cv, c3, 2680)                                # centred like the lines above
 # emojis removed: space kept on the left of the line for the native iOS emoji (added in Instagram)
 
 # ---------------------------------------------------------------- empty link-sticker box (dashed navy)
