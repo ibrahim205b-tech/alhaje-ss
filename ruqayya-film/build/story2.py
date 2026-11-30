@@ -109,7 +109,7 @@ gap = 24
 tw = c3.width + gap + em.width
 xr = (W + tw) / 2
 cv.alpha_composite(c3, (int(xr - c3.width), int(2680 - c3.height / 2)))
-cv.alpha_composite(em, (int(xr - c3.width - gap - em.width), int(2680 - eh / 2 + 4)))
+# emojis removed: space kept on the left of the line for the native iOS emoji (added in Instagram)
 
 # ---------------------------------------------------------------- empty link-sticker box (dashed navy)
 bx0, by0, bx1, by1 = int(W / 2 - 460), 2800, int(W / 2 + 460), 2980
