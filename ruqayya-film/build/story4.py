@@ -100,18 +100,8 @@ for num, st in steps:
     rput(cv, tl(st, font("Almarai-Bold.ttf", 68), NAVY), fy, rx - 140)
     fy += 140
 
-# empty box for the post / link sticker
-bx0, by0, bx1, by1 = int(W / 2 - 440), 2880, int(W / 2 + 440), 3040
-dash, gp, wd = 34, 20, 5
-for xx in range(bx0 + 30, bx1 - 30, dash + gp):
-    dr.line((xx, by0, min(xx + dash, bx1 - 30), by0), fill=NAVY + (200,), width=wd)
-    dr.line((xx, by1, min(xx + dash, bx1 - 30), by1), fill=NAVY + (200,), width=wd)
-for yy in range(by0 + 30, by1 - 30, dash + gp):
-    dr.line((bx0, yy, bx0, min(yy + dash, by1 - 30)), fill=NAVY + (200,), width=wd)
-    dr.line((bx1, yy, bx1, min(yy + dash, by1 - 30)), fill=NAVY + (200,), width=wd)
-for (ax, ay, st) in ((bx0, by0, 180), (bx1 - 60, by0, 270), (bx0, by1 - 60, 90), (bx1 - 60, by1 - 60, 0)):
-    dr.arc((ax, ay, ax + 60, ay + 60), start=st, end=st + 90, fill=NAVY + (200,), width=wd)
-cput(cv, tl("كل مشاركة… فرصة جديدة لرقية", font("Almarai-ExtraBold.ttf", 76), TERRA), 3125)
+# (no link box — removed at the client's request)
+cput(cv, tl("كل مشاركة… فرصة جديدة لرقية", font("Almarai-ExtraBold.ttf", 84), TERRA), 2990)
 
 img = cv.convert("RGB")
 img.save(OUT / "Ruqayya_Story_Share_2160x3840.png", optimize=True)
