@@ -25,3 +25,5 @@ output/v4/*
 !output/v4/verse_cooperation.png
 output/post/
 assets/v5/
+build/film5.py
+output/v5/
