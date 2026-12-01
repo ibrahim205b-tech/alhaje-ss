@@ -4,3 +4,22 @@ output/*.mp4
 output/stills/
 assets/audio/work/
 __pycache__/
+# local only — personal data (account numbers, photos, documents, voice) or large renders
+assets/audio/final_mix2.wav
+assets/audio/final_voice_only.wav
+assets/audio/vo_master_user.mp3
+assets/audio/work2/
+assets/story_emoji/
+assets/v4/
+build/doc4.py
+build/film2.py
+build/post.py
+output/cover/
+output/montage_photos/
+output/montage_photos_v3/
+output/stills2/
+output/story/Ruqayya_Story_Share_2160x3840.png
+output/story/preview*.jpg
+output/typography/
+output/v4/*
+!output/v4/verse_cooperation.png
