@@ -37,7 +37,7 @@ d.ellipse((W - 360 - 520 - 22, y - 17, W - 360 - 520 + 22, y + 27), fill=F.RED)
 
 # message
 center("راح ننشر ريلز جديد", F.K_XB, 110, F.WHITE, 2420)
-center("يحكي قصة رقية بالكامل", F.K_XB, 110, F.WHITE, 2570)
+center("رقية تحتاج وقفتكم", F.K_XB, 110, F.RED, 2570)
 center("تابعونا… وشاركوه حتى يوصل لأكبر عدد من الناس", F.K_M, 64, (190, 190, 190), 2760)
 
 # teaser from the reel's hook
