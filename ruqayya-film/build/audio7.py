@@ -29,7 +29,17 @@ def bp(x, lo, hi):
     return lp(x, hi) - lp(x, lo)
 
 
+import json as _json
+_AN = np.array(_json.load(open(A7 / "timemap.json")))
+
+
+def nt(t_old):
+    """original visual timeline -> new voice timeline"""
+    return float(np.interp(t_old, _AN[:, 1], _AN[:, 0]))
+
+
 def place(buf, sig, t0, gain=1.0, pan=0.0):
+    t0 = nt(t0)
     i = int(t0 * SR)
     if i >= N:
         return
@@ -89,8 +99,8 @@ def pad_track():
     """slow ambient bed: D-minor colour, lifting to F-major at the door of light"""
     out = np.zeros((N, 2))
     sec = [  # (start, end, freqs, level)
-        (2.3, 31.6, [73.42, 110.0, 146.83, 174.61, 220.0], 1.0),
-        (31.0, 40.0, [87.31, 130.81, 174.61, 220.0, 261.63, 349.23], 1.0),
+        (nt(2.3), nt(31.6), [73.42, 110.0, 146.83, 174.61, 220.0], 1.0),
+        (nt(31.0), 40.0, [87.31, 130.81, 174.61, 220.0, 261.63, 349.23], 1.0),
     ]
     for s0, s1, fr, lv in sec:
         i0, i1 = int(s0 * SR), int(s1 * SR)
@@ -103,11 +113,11 @@ def pad_track():
                 out[i0:i1, 0] += s * fade * np.sqrt(0.5 * (1 - pan))
                 out[i0:i1, 1] += s * fade * np.sqrt(0.5 * (1 + pan))
     # dynamic shape: swell at "يا أهل النخوة" and the door, settle at the end
-    shape = np.interp(t_all, [0, 2.3, 8, 14.6, 15.8, 24.0, 25.0, 31.0, 33.0, 35.3, 38.5, 40.0],
+    shape = np.interp(t_all, [nt(x) for x in [0, 2.3, 8, 14.6, 15.8, 24.0, 25.0, 31.0, 33.0, 35.3, 38.5, 40.0]],
                       [0, 0.55, 0.65, 0.75, 0.45, 0.8, 1.0, 0.75, 1.1, 1.0, 0.85, 0.0])
     out *= shape[:, None]
     # shimmer for the light
-    i0 = int(32.7 * SR)
+    i0 = int(nt(32.7) * SR)
     t = np.arange(N - i0) / SR
     sh = sum(np.sin(2 * np.pi * f * t + p) for f, p in ((1046.5, 0), (1318.5, 1), (1568.0, 2))) / 3
     sh *= np.minimum(1, t / 1.2) * np.exp(-t / 3.0) * (0.6 + 0.4 * np.sin(2 * np.pi * 5.2 * t))
@@ -117,14 +127,12 @@ def pad_track():
 
 
 def main():
-    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(A7 / "voice_fast.wav"), "-ac", "1", "-ar", str(SR),
-                    "-f", "f32le", str(A7 / "vf.raw")], check=True)
-    v = np.fromfile(A7 / "vf.raw", np.float32).astype(np.float64)
+    # the user's Gemini clip, untouched except for tightened silences (no stretch, no pitch change)
+    v = np.fromfile(A7 / "voice_nostretch.raw", np.float32).astype(np.float64).reshape(-1, 2)
     voice = np.zeros((N, 2))
     i = int(V0 * SR)
     n = min(len(v), N - i)
-    voice[i:i + n, 0] = v[:n]
-    voice[i:i + n, 1] = v[:n]
+    voice[i:i + n] = v[:n]
 
     fx = np.zeros((N, 2))
     hb = heartbeat()
@@ -157,9 +165,16 @@ def main():
     for name, sig in (("mix_full_pre", full), ("mix_voice_pre", voice * fade)):
         pk = np.abs(sig).max()
         (sig / max(pk, 1e-9) * 0.89).astype(np.float32).tofile(A7 / f"{name}.raw")
-        subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ar", str(SR), "-ac", "2", "-i",
-                        str(A7 / f"{name}.raw"), "-af",
-                        "loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000", "-t", f"{DUR:.3f}",
+        src = ["-f", "f32le", "-ar", str(SR), "-ac", "2", "-i", str(A7 / f"{name}.raw")]
+        r = subprocess.run(["ffmpeg", "-hide_banner", "-nostats", *src, "-af",
+                            "loudnorm=I=-14:TP=-1.5:LRA=20:print_format=json", "-f", "null", "-"],
+                           capture_output=True, text=True)
+        js = _json.loads(r.stderr[r.stderr.rindex("{"):r.stderr.rindex("}") + 1])
+        gain = -14.0 - float(js["input_i"])
+        peak = float(js["input_tp"]) + gain
+        if peak > -1.0:                                   # never clip: lower gain instead of limiting
+            gain -= peak + 1.0
+        subprocess.run(["ffmpeg", "-v", "error", "-y", *src, "-af", f"volume={gain:.3f}dB", "-t", f"{DUR:.3f}",
                         "-c:a", "pcm_s24le", str(A7 / (name.replace("_pre", "") + ".wav"))], check=True)
     print("audio ok")
 
