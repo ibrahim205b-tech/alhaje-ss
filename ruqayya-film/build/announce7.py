@@ -25,12 +25,12 @@ cv = Image.fromarray(np.clip(bg, 0, 255).astype(np.uint8)).resize((W, H), Image.
 
 # the video, as a softly veiled card with a gold play button
 cov = Image.open(OUT / "Ruqayya_v7_cover_2160x3840.png").convert("RGB")
-cw = 1000
+cw = 920
 ch = int(cw * 16 / 9)
 card = cov.resize((cw, ch), Image.LANCZOS).filter(ImageFilter.GaussianBlur(10))
 card = Image.blend(card, Image.new("RGB", card.size, NAVY_D), 0.38)
 card = rounded(card, 60)
-cx0, cy0 = (W - cw) // 2, 560
+cx0, cy0 = (W - cw) // 2, 540
 drop_shadow(cv, card.getchannel("A"), cx0, cy0, blur=70, off=(0, 70), strength=0.85)
 glow = Image.new("RGBA", (cw + 240, ch + 240), GOLD + (0,))
 ga = Image.new("L", glow.size, 0)
@@ -47,6 +47,11 @@ cv.alpha_composite(halo.filter(ImageFilter.GaussianBlur(40)))
 d = ImageDraw.Draw(cv)
 d.ellipse((pcx - pr, pcy - pr, pcx + pr, pcy + pr), fill=NAVY_D + (200,), outline=GOLD_L, width=8)
 d.polygon([(pcx - 45, pcy - 75), (pcx - 45, pcy + 75), (pcx + 80, pcy)], fill=GOLD_L)
+bt, bp = text_img("الفيديو ٤", "x", 58, NAVY_D)
+bw, bh = bt.width - 2 * bp + 90, bt.height - 2 * bp + 44
+bx, by = cx0 + cw - bw - 40, cy0 + 40
+ImageDraw.Draw(cv).rounded_rectangle((bx, by, bx + bw, by + bh), bh // 2, fill=GOLD)
+cv.alpha_composite(bt, (bx + 45 - bp, by + 22 - bp))
 CARD_BOTTOM = cy0 + ch
 
 # copy
@@ -56,8 +61,9 @@ y, _, _ = put(cv, "الساعة ٨:٠٠", "t", 300, "gold", y + 50, cx, align="c
 d = ImageDraw.Draw(cv)
 d.line((cx - 130, y + 75, cx + 130, y + 75), fill=GOLD, width=7)
 d.ellipse((cx - 13, y + 62, cx + 13, y + 88), fill=GOLD_L)
-y, _, _ = put(cv, "راح ننشر فيديو قصة رقية", "b", 84, SOFT, y + 160, cx, align="c", shadow=0.5)
-y, _, _ = put(cv, "فعّلوا الإشعارات حتى ما يفوتكم", "m", 62, GOLD_L, y + 50, cx, align="c", shadow=0.4)
+y, _, _ = put(cv, "الفيديو الرابع من قصة رقية", "b", 86, WHITE, y + 160, cx, align="c", shadow=0.5)
+y, _, _ = put(cv, "إذا ما تكدرون تساعدون مادياً…", "m", 66, SOFT, y + 70, cx, align="c", shadow=0.4)
+y, _, _ = put(cv, "ساعدونا بمشاركة الفيديو", "b", 80, GOLD_L, y + 34, cx, align="c", shadow=0.4)
 put(cv, "حملة إنسانية  •  كربلاء", "m", 50, GOLD_L, 400, cx, align="c", shadow=0.6)
 
 for b in BOX:
