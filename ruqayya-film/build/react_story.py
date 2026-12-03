@@ -75,13 +75,15 @@ c1 = (M, y + 180, W - M, y + 180 + 700)
 glass(*c1)
 badge("1", c1[2] - 110, c1[1] + 120)
 put(cv, "تفاعلوا ويا الستوري بالإيموجيات", "x", 84, WHITE, c1[1] + 78, c1[2] - 210, align="r", shadow=0.4)
-row = ["🤍", "🤲", "💛", "🙏", "❤️"]
-es, gap = 200, 90
+row = ["hearteyes", "fire", "cry"]          # the user's own emoji images
+es, gap = 270, 170
 tot = len(row) * es + (len(row) - 1) * gap
 ex = CX + tot // 2 - es
-ey = c1[1] + 330
+ey = c1[1] + 300
 for ch in row:                                   # RTL order: first emoji on the right
-    im = emoji(ch, es)
+    im = Image.open(ROOT / "assets" / "emoji" / f"{ch}.png").convert("RGBA")
+    k = es / max(im.size)
+    im = im.resize((int(im.width * k), int(im.height * k)), Image.LANCZOS)
     gl = Image.new("RGBA", (im.width + 160, im.height + 160), GOLD + (0,))
     ga = Image.new("L", gl.size, 0)
     ga.paste(im.getchannel("A"), (80, 80))
