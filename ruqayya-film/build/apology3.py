@@ -15,21 +15,13 @@ d.rectangle((90, 90, W - 90, H - 90), outline=GOLD + (110,), width=3)
 for cx_, cy_ in ((90, 90), (W - 90, 90), (90, H - 90), (W - 90, H - 90)):
     d.rectangle((cx_ - 14, cy_ - 14, cx_ + 14, cy_ + 14), fill=GOLD)
 
-# ---------------------------------------------------------------- monumental word
-size = 760
-while True:
-    big, bp = text_img("نعتذر", "x", size, "gold")
-    if big.width - 2 * bp <= W - 2 * 240:
-        break
-    size -= 20
-by = 820 - bp
-glow = Image.new("RGBA", big.size, GOLD + (0,))
-glow.putalpha(big.getchannel("A").filter(ImageFilter.GaussianBlur(70)).point(lambda v: int(v * 0.45)))
-cv.alpha_composite(glow, (CX - big.width // 2, by))
-cv.alpha_composite(big, (CX - big.width // 2, by))
-BIG_B = by + big.height - bp
-BOX.append((0, CX - big.width // 2 + bp, by + bp, CX + big.width // 2 - bp, BIG_B, "big"))
-y, _, _ = put(cv, "منكم جميعاً", "t", 150, WHITE, BIG_B + 20, CX, align="c", shadow=0.6)
+# ---------------------------------------------------------------- heading (one family throughout: Tajawal)
+TOP = 1000
+yh, _, _ = put(cv, "نعتذر منكم", "x", 190, "gold", TOP, CX, align="c", shadow=0.7)
+d = ImageDraw.Draw(cv)
+d.line((CX - 120, yh + 70, CX + 120, yh + 70), fill=GOLD, width=5)
+d.ellipse((CX - 11, yh + 59, CX + 11, yh + 81), fill=GOLD_L)
+y, _, _ = put(cv, "على الانقطاع اللي صار", "m", 76, SOFT, yh + 130, CX, align="c", shadow=0.4)
 
 
 # ---------------------------------------------------------------- timeline
@@ -48,7 +40,7 @@ def icon_check(x, y, col):
 
 M = 230
 # step 1 (muted)
-c1 = (M, y + 190, W - M, y + 190 + 330)
+c1 = (M, y + 150, W - M, y + 150 + 330)
 glass(*c1, r=60)
 ix = c1[2] - 150
 iy = (c1[1] + c1[3]) // 2
@@ -87,7 +79,7 @@ for c in (c1, c2):
     BOX.append((0, c[0], c[1], c[2], c[3], "card"))
 
 # ---------------------------------------------------------------- footer
-y, _, _ = put(cv, "شكراً لصبركم ووقفتكم ويانا", "b", 84, GOLD_L, c2[3] + 200, CX, align="c", shadow=0.5)
+y, _, _ = put(cv, "شكراً لصبركم ووقفتكم ويانا", "b", 76, GOLD_L, c2[3] + 170, CX, align="c", shadow=0.5)
 BOTTOM = y
 
 # (cards contain their own text: check text-vs-text only)
