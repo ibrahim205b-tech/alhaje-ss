@@ -35,3 +35,5 @@ assets/v7/
 output/v7/
 output/clip/
 source/clip/
+build/carousel.py
+output/carousel/
