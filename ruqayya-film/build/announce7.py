@@ -47,7 +47,7 @@ cv.alpha_composite(halo.filter(ImageFilter.GaussianBlur(40)))
 d = ImageDraw.Draw(cv)
 d.ellipse((pcx - pr, pcy - pr, pcx + pr, pcy + pr), fill=NAVY_D + (200,), outline=GOLD_L, width=8)
 d.polygon([(pcx - 45, pcy - 75), (pcx - 45, pcy + 75), (pcx + 80, pcy)], fill=GOLD_L)
-bt, bp = text_img("الفيديو ٤", "x", 58, NAVY_D)
+bt, bp = text_img("الفيديو 4", "x", 58, NAVY_D)
 bw, bh = bt.width - 2 * bp + 90, bt.height - 2 * bp + 44
 bx, by = cx0 + cw - bw - 40, cy0 + 40
 ImageDraw.Draw(cv).rounded_rectangle((bx, by, bx + bw, by + bh), bh // 2, fill=GOLD)
@@ -57,7 +57,7 @@ CARD_BOTTOM = cy0 + ch
 # copy
 cx = W // 2
 y, _, _ = put(cv, "انتظرونا", "t", 150, WHITE, CARD_BOTTOM + 110, cx, align="c")
-y, _, _ = put(cv, "الساعة ٨:٠٠", "t", 300, "gold", y + 50, cx, align="c")
+y, _, _ = put(cv, "الساعة 8:00", "t", 300, "gold", y + 50, cx, align="c")
 d = ImageDraw.Draw(cv)
 d.line((cx - 130, y + 75, cx + 130, y + 75), fill=GOLD, width=7)
 d.ellipse((cx - 13, y + 62, cx + 13, y + 88), fill=GOLD_L)
