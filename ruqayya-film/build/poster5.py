@@ -44,6 +44,13 @@ def main():
     y = 1330
     f.hline(cv, R - 110, R, y + 44, f.ROSE, 1.0, th=6)
     f.static_text(cv, "باچر · الفيديو الخامس", "M", 80, R - 150, y, f.ROSE, 1.0, align="right", sh=0.5)
+    # time badge
+    bx0, by0, bx1, by1 = 160, y - 40, 700, y + 120
+    m = f.rrect_mask(W, H, bx0, by0, bx1, by1, 80)
+    cv += (f.INK * 0.9 - cv) * (m * 0.85)[..., None]
+    f.rrect_stroke(cv, bx0, by0, bx1, by1, 80, f.ROSE, 0.95, th=5)
+    f.ltr_text(cv, "8:00", "S", 104, bx0 + 175, y - 18, f.IVORY, 1.0)
+    f.static_text(cv, "الساعة", "M", 58, bx1 - 50, y + 10, f.ROSE, 1.0, align="right", sh=0)
     # headline
     f.static_text(cv, "رقية تحتاج", "B", 210, R, y + 170, f.IVORY, 1.0, align="right", sh=0.6)
     f.static_text(cv, "وقفتكم", "L", 230, R, y + 450, f.IVORY, 1.0, align="right", sh=0.6)
