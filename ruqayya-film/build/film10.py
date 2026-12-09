@@ -31,8 +31,8 @@ P, ease, eout, lerp, clamp = f.P, f.ease, f.eout, f.lerp, f.clamp
 
 WORDS = [(w["w"], w["s"], w["e"]) for w in json.load(open(ROOT / "assets" / "v10" / "work" / "words.json"))]
 T_ZERO = WORDS[-1][2]               # the countdown reaches 0:00 on the last word
-T_DON = 40.7                        # after a short hold on 0:00, the donation details (silent)
-DUR = 50.7
+T_DON = 40.3                        # after a short hold on 0:00, the donation details (silent)
+DUR = 45.0
 NFR = int(round(DUR * FPS))
 ACCENT = {"أربعين", "سرطان", "العظم.", "وتقدّم.", "مو", "جواب.", "قصتها.", "وياها…"}
 
@@ -359,7 +359,7 @@ def sc_wrist(t):
 
 def sc_donate(t):
     """the donation details exactly as in the v9 film (kept in the private v9 script, not in this file)"""
-    return f.sc_donate(t - T_DON + f.VO_END)
+    return f.sc_donate((t - T_DON) * 1.6 + f.VO_END)   # quicker build-in: all on screen by ~41.6 s
 
 
 SC = [(sc_board, 0.0, T_SELFIE), (sc_selfie, T_SELFIE, T_HAND), (sc_hand, T_HAND, T_DOC),
@@ -367,7 +367,7 @@ SC = [(sc_board, 0.0, T_SELFIE), (sc_selfie, T_SELFIE, T_HAND), (sc_hand, T_HAND
 SC += [(sc_person(n), REV[n], REV[n + 1]) for n in range(7)]
 SC += [(sc_circle, T_CIRCLE, T_WRIST), (sc_wrist, T_WRIST, T_DON), (sc_donate, T_DON, DUR)]
 TR_ = [(0.30, "zoomthrough"), (0.22, "push"), (0.28, "focus"), (0.30, "toink"), (0.30, "dissolve"),
-       (0.30, "dissolve")] + [(0.16, "slide")] * 6 + [(0.30, "dissolve"), (0.40, "dissolve"), (0.45, "dissolve")]
+       (0.30, "dissolve")] + [(0.16, "slide")] * 6 + [(0.30, "dissolve"), (0.40, "dissolve"), (0.30, "dissolve")]
 PHOTO = (sc_selfie, sc_hand, sc_doctors, sc_wrist)
 CAPS = [(I_HAY, I_SANA), (I_TAWAJ, I_ATHM), (I_TAALAJ, I_TAQ), (I_SAWT, I_SAWTNA), (I_NATLUB, I_QISSA),
         (I_MUSH, I_ILAJHA)]
