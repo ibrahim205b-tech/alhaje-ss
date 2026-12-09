@@ -31,7 +31,8 @@ P, ease, eout, lerp, clamp = f.P, f.ease, f.eout, f.lerp, f.clamp
 
 WORDS = [(w["w"], w["s"], w["e"]) for w in json.load(open(ROOT / "assets" / "v10" / "work" / "words.json"))]
 T_ZERO = WORDS[-1][2]               # the countdown reaches 0:00 on the last word
-DUR = 41.2                          # short silent hold on 0:00
+T_DON = 40.7                        # after a short hold on 0:00, the donation details (silent)
+DUR = 50.7
 NFR = int(round(DUR * FPS))
 ACCENT = {"أربعين", "سرطان", "العظم.", "وتقدّم.", "مو", "جواب.", "قصتها.", "وياها…"}
 
@@ -356,12 +357,17 @@ def sc_wrist(t):
     return cv
 
 
+def sc_donate(t):
+    """the donation details exactly as in the v9 film (kept in the private v9 script, not in this file)"""
+    return f.sc_donate(t - T_DON + f.VO_END)
+
+
 SC = [(sc_board, 0.0, T_SELFIE), (sc_selfie, T_SELFIE, T_HAND), (sc_hand, T_HAND, T_DOC),
       (sc_doctors, T_DOC, T_FILE), (sc_file, T_FILE, T_TURN), (sc_turn, T_TURN, REV[0])]
 SC += [(sc_person(n), REV[n], REV[n + 1]) for n in range(7)]
-SC += [(sc_circle, T_CIRCLE, T_WRIST), (sc_wrist, T_WRIST, DUR)]
+SC += [(sc_circle, T_CIRCLE, T_WRIST), (sc_wrist, T_WRIST, T_DON), (sc_donate, T_DON, DUR)]
 TR_ = [(0.30, "zoomthrough"), (0.22, "push"), (0.28, "focus"), (0.30, "toink"), (0.30, "dissolve"),
-       (0.30, "dissolve")] + [(0.16, "slide")] * 6 + [(0.30, "dissolve"), (0.40, "dissolve")]
+       (0.30, "dissolve")] + [(0.16, "slide")] * 6 + [(0.30, "dissolve"), (0.40, "dissolve"), (0.45, "dissolve")]
 PHOTO = (sc_selfie, sc_hand, sc_doctors, sc_wrist)
 CAPS = [(I_HAY, I_SANA), (I_TAWAJ, I_ATHM), (I_TAALAJ, I_TAQ), (I_SAWT, I_SAWTNA), (I_NATLUB, I_QISSA),
         (I_MUSH, I_ILAJHA)]
@@ -403,10 +409,12 @@ def render(t, fi=0):
         caption(cv, t, i0, i1)
     # the countdown: corner badge, grows to centre-top for the last five seconds
     g = ease(P(t, T_WRIST - 0.1, T_WRIST + 0.5))
-    if g > 0:
+    if g > 0 and t < T_DON + 0.2:
         f.dark_patch(cv, W / 2 - 300, 640 - 300, W / 2 + 300, 640 + 300, 0.5 * g, soft=120)
     cx, cy, r = lerp(300, W / 2, g), lerp(300, 640, g), lerp(150, 270, g)
-    timer(cv, t, cx, cy, r, size=int(lerp(104, 190, g)))
+    ta = 1 - ease(P(t, T_DON - 0.3, T_DON + 0.2))
+    if ta > 0:
+        timer(cv, t, cx, cy, r, size=int(lerp(104, 190, g)), alpha=ta)
     cv *= f.G["VIG"]
     gr = cv2.resize(f.G["GRAIN"][fi % 6], (W, H), interpolation=cv2.INTER_LINEAR)
     lum = cv.mean(axis=2, keepdims=True) / 255
