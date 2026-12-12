@@ -1,9 +1,10 @@
-"""Ruqayya v11 - appeal to five content creators, cut to the 40-second voice-over (45 s with donation details).
+"""Ruqayya v11 - appeal to five content creators. A completely new edit (design, animation, transitions).
 
-A new edit, different from v10: a story-style progress bar runs the 40 seconds across the top; the five
-creators are introduced as a line-up, then named one by one on a sliding carousel; a light editorial panel
-carries the Ministry file; their reach is drawn as rings spreading from their avatars; the close frames her
-last photo as a story. Her own photos only, each used once. Faces and documents are never altered.
+Design: warm paper and deep crimson, black editorial type. Photos move as physical prints (polaroids that fly,
+fan, drop and stack with real shadows); captions are karaoke-style with the spoken word on a crimson pill.
+Transitions: iris, blinds, page-up, columns, zoom-blur, diagonal crimson wipe.
+The forty seconds: a slot-machine "40", then a stopwatch pill counting down in the corner.
+Her photos only, each once; no hand or wrist photos. Faces and documents are never altered.
 It is an appeal, not an endorsement: the creators are addressed, never quoted or shown as supporters.
 Usage: python3 build/film11.py [--stills t1,t2,...]"""
 import json
@@ -19,17 +20,20 @@ from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import film9 as f  # noqa: E402
+import celebs10 as cb  # noqa: E402
 
 W, H, FPS = f.W, f.H, 30
 ROOT = f.ROOT
 A11 = ROOT / "assets" / "v11"
 OUT = ROOT / "output" / "v11"
 VOICE = A11 / "voice" / "final_voice.wav"
-EMBER = np.array((244, 146, 86), np.float32)
-f.ROSE = EMBER                       # v11 accent: warm ember
-IVORY, MUTED, INK2 = f.IVORY, f.MUTED, f.INK2
-PAPER = np.array((244, 239, 230), np.float32)
-INKT = np.array((24, 28, 40), np.float32)
+PAPER = np.array((243, 237, 226), np.float32)
+INKT = np.array((24, 22, 26), np.float32)
+CRIM = np.array((196, 30, 52), np.float32)
+CRIM2 = np.array((150, 18, 36), np.float32)
+WHITE = np.array((255, 252, 246), np.float32)
+GREY = np.array((120, 112, 104), np.float32)
+f.ROSE = CRIM
 P, ease, eout, lerp, clamp = f.P, f.ease, f.eout, f.lerp, f.clamp
 
 WORDS = [(w["w"], w["s"], w["e"]) for w in json.load(open(A11 / "work" / "words.json"))]
@@ -57,6 +61,7 @@ def tw(i):
 
 I_NATLUB = idx("نطلب")
 I_ARB = idx("أربعين")
+I_THANYA = idx("ثانية")
 I_YMKN = idx("يمكن")
 I_BNAYA = idx("بنية.")
 I_HAY = idx("هاي")
@@ -71,7 +76,6 @@ I_ILAJ = idx("علاجها")
 I_IRAQ = idx("بالعراق…")
 I_MILF = idx("وملفها")
 I_MUHAD = idx("ومحد")
-I_ALAYH = idx("عليه.")
 I_WAHNA = idx("وهنا")
 I_INTU = idx("انتو")
 I_NWSL = idx("نوصلهم.")
@@ -81,18 +85,18 @@ I_STORY = idx("ستوري")
 I_ILAJHA = idx("علاجها.")
 I_LA = idx("لا", I_ILAJHA)
 NAMED = [idx("جنيد"), idx("غيم"), idx("حسين"), idx("جعفر"), idx("أحمد")]
+REV = [tw(i) - 0.10 for i in NAMED]
 
 T_SECS = tw(I_NATLUB) - 0.12
 T_SELFIE = tw(I_HAY) - 0.25
-T_HAND = tw(I_ADHA) - 0.15
-T_CARD = tw(I_SAWWAT) - 0.15
-T_DOC = tw(I_BAS) - 0.12
+T_CARD = tw(I_ADHA) - 0.15
+T_TREAT = tw(I_SAWWAT) - 0.15
+T_PET = tw(I_BAS) - 0.12
 T_FILE = tw(I_ILAJ) - 0.22
 T_TURN = tw(I_WAHNA) - 0.12
-T_CAR = tw(NAMED[0]) - 0.18
+T_NAMES = REV[0] - 0.08
 T_REACH = tw(I_INTU) - 0.10
-T_STORYSC = tw(I_STORY) - 0.18
-REV = [tw(i) - 0.10 for i in NAMED]
+T_HUG = tw(I_STORY) - 0.18
 
 # ----------------------------------------------------------------------------- assets
 C = {}
@@ -104,40 +108,149 @@ def circle_mask(d, feather=2.0):
     return np.clip((d / 2 - r) / feather, 0, 1)
 
 
+def rmask(w, h, r):
+    return f.rrect_mask(w, h, 0, 0, w, h, r)
+
+
+def lblit(arr, a, x0, y0, col, alpha=1.0):
+    """blit a glyph tile onto a local array (RGB, or a single-channel mask when col is None)"""
+    h, w = a.shape
+    Hh, Ww = arr.shape[:2]
+    X0, Y0, X1, Y1 = max(0, x0), max(0, y0), min(Ww, x0 + w), min(Hh, y0 + h)
+    if X1 <= X0 or Y1 <= Y0:
+        return
+    m = a[Y0 - y0:Y1 - y0, X0 - x0:X1 - x0] * alpha
+    if arr.ndim == 2:
+        arr[Y0:Y1, X0:X1] = np.maximum(arr[Y0:Y1, X0:X1], m)
+    else:
+        arr[Y0:Y1, X0:X1] += (np.asarray(col, np.float32) - arr[Y0:Y1, X0:X1]) * m[..., None]
+
+
+def ltext(arr, text, fk, size, cx, y, col):
+    a, pad, adv, asc = f.glyph(text, fk, size)
+    lblit(arr, a, int(round(cx - adv / 2 - pad)), int(round(y - pad)), col)
+
+
+def polaroid(photo, pw, ph, border=30, bottom=120, circle=False):
+    """a print: white border, photo inside, rounded corners -> (rgb float, mask)"""
+    w, h = pw + 2 * border, ph + border + bottom
+    img = np.empty((h, w, 3), np.float32)
+    img[:] = WHITE
+    ph_ = cv2.resize(photo, (pw, ph), interpolation=cv2.INTER_AREA)
+    if circle:                                # the creators' profile pictures are circles: keep them round
+        cm = cv2.resize(circle_mask(1200), (pw, ph))[..., None]
+        ph_ = WHITE * (1 - cm) + ph_ * cm
+    img[border:border + ph, border:border + pw] = ph_
+    return img, rmask(w, h, 16)
+
+
+def fit_crop(img, aspect, cx=0.5, cy=0.5):
+    h, w = img.shape[:2]
+    if w / h > aspect:
+        nw = int(h * aspect)
+        x0 = int(clamp(cx * w - nw / 2, 0, w - nw))
+        return img[:, x0:x0 + nw]
+    nh = int(w / aspect)
+    y0 = int(clamp(cy * h - nh / 2, 0, h - nh))
+    return img[y0:y0 + nh]
+
+
 def load11():
     f.load()
     if C:
         return
+    for k in ("hug", "pet_report", "clinic"):
+        C[k] = cv2.cvtColor(cv2.imread(str(A11 / "work" / f"{k}_4000.png")), cv2.COLOR_BGR2RGB)
     av = []
     for fn in CROPS:
         im = cv2.cvtColor(cv2.imread(str(A11 / "people" / fn)), cv2.COLOR_BGR2RGB)
         h, w = im.shape[:2]
-        # the profile circle sits centred in the crop; keep just inside its edge
         r = int(min(h, w) * 0.485)
-        cx, cy = w // 2, h // 2
-        im = im[cy - r:cy + r, cx - r:cx + r]
+        im = im[h // 2 - r:h // 2 + r, w // 2 - r:w // 2 + r]
         big = cv2.resize(im, (1200, 1200), interpolation=cv2.INTER_LANCZOS4).astype(np.float32)
         bl = cv2.GaussianBlur(big, (0, 0), 2.0)
-        big = np.clip(big * 1.3 - bl * 0.3, 0, 255)
-        av.append(big)
+        av.append(np.clip(big * 1.3 - bl * 0.3, 0, 255))
     C["av"] = av
-    C["avbg"] = []
-    for im in av:
-        b = cv2.resize(im, (W, W), interpolation=cv2.INTER_LINEAR)
-        b = cv2.resize(b, (W, H), interpolation=cv2.INTER_LINEAR)
-        b = cv2.GaussianBlur(b, (0, 0), 70)
-        C["avbg"].append(b * 0.26 + f.G["INKBG"] * 0.74)
+    C["pola"] = [polaroid(a, 600, 600, circle=True) for a in av]
+    card = fit_crop(f.G["card"].astype(np.float32), 0.80, 0.42, 0.55)
+    C["card_pola"] = polaroid(card, 1300, 1625, border=44, bottom=170)
+    pet = C["pet_report"].astype(np.float32)
+    C["pet_card"] = (cv2.resize(pet, (1500, 2000), interpolation=cv2.INTER_AREA), rmask(1500, 2000, 10))
+    # grounds: paper, crimson, dark
+    g = np.linspace(0, 1, H, dtype=np.float32)[:, None, None]
+    xx = np.linspace(-1, 1, W, dtype=np.float32)[None, :, None]
+    paper = PAPER * (1 - 0.05 * g) - 10 * xx ** 2
+    rng = np.random.default_rng(5)
+    fib = cv2.GaussianBlur(rng.normal(0, 1, (H // 4, W // 4)).astype(np.float32), (0, 0), 1.2)
+    paper = paper + cv2.resize(fib, (W, H))[..., None] * 3.0
+    C["paper"] = paper.astype(np.float32)
+    yy, xx2 = np.mgrid[0:H, 0:W].astype(np.float32)
+    rr = np.sqrt(((xx2 - W / 2) / W) ** 2 + ((yy - H * 0.42) / H) ** 2)
+    cr = np.empty((H, W, 3), np.float32)
+    cr[:] = CRIM
+    C["crim"] = cr + (CRIM2 - CRIM) * np.clip(rr * 1.6, 0, 1)[..., None]
+    dk = np.empty((H, W, 3), np.float32)
+    dk[:] = INKT
+    C["dark"] = dk + 14 * np.clip(1 - rr * 1.5, 0, 1)[..., None]
+    # tear-off calendar sheets
+    C["sheets"] = []
+    for n in range(1, 5):
+        sw, shh = 900, 980
+        s = np.empty((shh, sw, 3), np.float32)
+        s[:] = WHITE
+        s[:230] = CRIM
+        ltext(s, "الشهر", "M", 92, sw / 2, 60, WHITE)
+        ltext(s, str(n), "B", 560, sw / 2, 260, INKT)
+        C["sheets"].append((s, rmask(sw, shh, 30)))
+    # the stamp (mask, drawn in crimson)
+    st = f.rrect_mask(1500, 420, 14, 14, 1486, 406, 40) - f.rrect_mask(1500, 420, 32, 32, 1468, 388, 26)
+    st = np.clip(st, 0, 1)
+    a, pad, adv, asc = f.glyph("ومحد رد عليه", "B", 170)
+    lblit(st, a, int(750 - adv / 2 - pad), int(210 - asc * 0.62 - pad), None)
+    C["stamp"] = st
     C["cache"] = {}
 
 
+# ----------------------------------------------------------------------------- drawing primitives
+def sprite(cv, img, m, cx, cy, s=1.0, ang=0.0, alpha=1.0, sh=0.0, col=None):
+    """place an image (or one colour through a mask) rotated/scaled about its centre, with a soft shadow"""
+    if alpha <= 0.003 or s <= 0.01:
+        return
+    h, w = m.shape
+    a = math.radians(ang)
+    c, sn = math.cos(a) * s, math.sin(a) * s
+    pts = [(-w / 2, -h / 2), (w / 2, -h / 2), (w / 2, h / 2), (-w / 2, h / 2)]
+    xs = [cx + c * x - sn * y for x, y in pts]
+    ys = [cy + sn * x + c * y for x, y in pts]
+    pad = int(140 * s) if sh > 0 else 2
+    X0, Y0 = int(max(0, min(xs) - pad)), int(max(0, min(ys) - pad))
+    X1, Y1 = int(min(W, max(xs) + pad)), int(min(H, max(ys) + pad))
+    if X1 <= X0 or Y1 <= Y0:
+        return
+    M = np.float32([[c, -sn, cx - X0 - (c * w / 2 - sn * h / 2)], [sn, c, cy - Y0 - (sn * w / 2 + c * h / 2)]])
+    size = (X1 - X0, Y1 - Y0)
+    wm = cv2.warpAffine(m, M, size, flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT)
+    reg = cv[Y0:Y1, X0:X1]
+    if sh > 0:
+        M2 = M.copy()
+        M2[1, 2] += 46 * s
+        sm = cv2.warpAffine(m, M2, size, flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT)
+        sm = cv2.GaussianBlur(sm, (0, 0), max(2, 34 * s))
+        reg *= (1 - sm * sh * alpha)[..., None]
+    if col is not None:
+        reg += (np.asarray(col, np.float32) - reg) * (wm * alpha)[..., None]
+        return
+    wi = cv2.warpAffine(img, M, size, flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT)
+    reg += (wi - reg) * (wm * alpha)[..., None]
+
+
 def avatar(cv, i, cx, cy, r, alpha=1.0, ring=None, ring_a=0.0, ring_th=8):
-    """the creator's own profile picture in a circle"""
     if alpha <= 0 or r < 4:
         return
     d = int(round(2 * r))
     key = (i, d)
     if key not in C["cache"]:
-        if len(C["cache"]) > 160:
+        if len(C["cache"]) > 120:
             C["cache"].clear()
         im = cv2.resize(C["av"][i], (d, d), interpolation=cv2.INTER_AREA if d < 1200 else cv2.INTER_CUBIC)
         C["cache"][key] = (im, circle_mask(d))
@@ -152,332 +265,379 @@ def avatar(cv, i, cx, cy, r, alpha=1.0, ring=None, ring_a=0.0, ring_th=8):
         f.ring(cv, cx, cy, r + ring_th * 0.6, ring, ring_a * alpha, th=ring_th)
 
 
-def soft_shadow_disc(cv, cx, cy, r, alpha):
-    f.disc(cv, cx, cy + r * 0.08, r * 1.08, np.zeros(3, np.float32), 0.45 * alpha, soft=r * 0.25)
+def fill_rrect(cv, x0, y0, x1, y1, r, col, alpha):
+    if alpha <= 0:
+        return
+    X0, Y0, X1, Y1 = int(max(0, x0 - 2)), int(max(0, y0 - 2)), int(min(W, x1 + 2)), int(min(H, y1 + 2))
+    if X1 <= X0 or Y1 <= Y0:
+        return
+    m = f.rrect_mask(X1 - X0, Y1 - Y0, x0 - X0, y0 - Y0, x1 - X0, y1 - Y0, r)
+    cv[Y0:Y1, X0:X1] += (np.asarray(col, np.float32) - cv[Y0:Y1, X0:X1]) * (m * alpha)[..., None]
 
 
-def handle(cv, text, cx, y, size, col, alpha):
-    f.ltr_text(cv, text, "M", size, cx, y, col, alpha)
+def pill_text(cv, text, fk, size, cx, y, bg, fg, alpha=1.0, padx=0.55):
+    a, pad, adv, asc = f.glyph(text, fk, size)
+    w = adv + size * padx * 2
+    hh = size * 1.55
+    fill_rrect(cv, cx - w / 2, y, cx + w / 2, y + hh, hh / 2, bg, alpha)
+    f.blit(cv, a, int(cx - adv / 2 - pad), int(y + (hh - asc) / 2 - pad - size * 0.08), fg, alpha)
 
 
-# ----------------------------------------------------------------------------- the 40-second bar
+def words_pop(cv, words, times, t, fk, size, cx, y, cols, maxw=1900, lh=1.3):
+    """word-by-word: each word scales up from 70% with a small overshoot, centred lines"""
+    lines = f.layout(words, fk, size, maxw)
+    for li, (ln, lw) in enumerate(lines):
+        right = cx + lw / 2
+        for i, xo, ww in ln:
+            p = P(t, times[i] - 0.05, times[i] + 0.30)
+            if p <= 0:
+                continue
+            k = 1 + 0.12 * math.sin(math.pi * min(1, p * 1.3)) * (1 - p)
+            s = lerp(0.7, 1.0, eout(p, 3)) * k
+            a, pad, adv, asc = f.glyph(words[i], fk, size)
+            wx = right - xo - adv / 2
+            wy = y + li * size * lh + size * 0.55
+            sprite(cv, None, a, wx, wy, s=s, alpha=clamp(p * 2.5), col=cols[i])
+
+
+def ein_(x):
+    return x * x * (3 - 2 * x) * x if x > 0 else 0.0
+
+
+# ----------------------------------------------------------------------------- karaoke captions
+def kcap(cv, t, i0, i1, y=3040, size=92, dark=False):
+    words, times = ws(i0, i1)
+    a, b = times[0], WORDS[i1][2]
+    if t < a - 0.25 or t > b + 0.55:
+        return
+    al = eout(P(t, a - 0.25, a + 0.05), 3) * (1 - ease(P(t, b + 0.25, b + 0.55)))
+    lines = f.layout(words, "M", size, 1640)
+    lp = int(size * 1.62)
+    hgt = len(lines) * lp + 56
+    yy = y + (1 - al) * 60
+    fill_rrect(cv, 130, yy, W - 130, yy + hgt, 54, INKT if dark else PAPER, 0.94 * al)
+    for li, (ln, lw) in enumerate(lines):
+        right = W / 2 + lw / 2
+        ly = yy + 28 + li * lp
+        for i, xo, ww in ln:
+            ga, pad, adv, asc = f.glyph(words[i], "M", size)
+            st = times[i]
+            en = times[i + 1] if i + 1 < len(times) else b + 0.25
+            x0 = right - xo - adv
+            if st - 0.04 <= t < en:
+                k = eout(P(t, st - 0.04, st + 0.12), 3)
+                fill_rrect(cv, x0 - 20 - 6 * (1 - k), ly + 2, x0 + adv + 20 + 6 * (1 - k), ly + lp - 14, 30, CRIM,
+                           al * k)
+                col = WHITE
+            elif t >= en:
+                col = CRIM if words[i] in ACCENT else (WHITE if dark else INKT)
+            else:
+                col = (WHITE * 0.35 + INKT * 0.65) if dark else (INKT * 0.28 + PAPER * 0.72)
+            f.blit(cv, ga, int(x0 - pad), int(ly + (lp - 12 - asc) / 2 - pad - size * 0.10), col, al)
+
+
+# ----------------------------------------------------------------------------- stopwatch
 def remaining(t):
     return max(0.0, 40.0 * (1 - t / T_ZERO))
 
 
-def story_bar(cv, t, alpha):
-    """a story-style progress bar across the top: forty seconds draining as she speaks"""
+def stopwatch(cv, t, alpha):
     if alpha <= 0:
         return
-    x0, x1, y = 120, W - 120, 150
-    f.hline(cv, x0, x1, y, IVORY, 0.22 * alpha, th=12)
-    frac = remaining(t) / 40.0
-    # RTL: the bar empties from the left toward the right
-    f.hline(cv, x1 - (x1 - x0) * frac, x1, y, EMBER, 0.95 * alpha, th=12)
-    sec = int(math.ceil(remaining(t) - 1e-6))
-    f.ltr_text(cv, f"0:{sec:02d}", "S", 72, x0 + 90, y + 50, IVORY, alpha)
-    f.static_text(cv, "ثانية تكفي", "M", 52, x1, y + 62, MUTED, alpha, align="right", sh=0)
-
-
-# ----------------------------------------------------------------------------- captions
-CAP_RIGHT, CAP_TOP = W - 150, 3060
-
-
-def caption(cv, t, i0, i1, y_top=CAP_TOP, size=108):
-    words, times = ws(i0, i1)
-    a, b = times[0], WORDS[i1][2]
-    if t < a - 0.1 or t > b + 0.6:
-        return
-    al = P(t, a - 0.1, a + 0.15) * (1 - ease(P(t, b + 0.25, b + 0.55)))
-    nl = len(f.layout(words, "M", size, 1700))
-    f.dark_patch(cv, CAP_RIGHT - 1760, y_top - 20, CAP_RIGHT + 20, y_top + nl * int(size * 1.42) + 10,
-                 0.62 * al, soft=110)
-    cols = [EMBER if w in ACCENT else IVORY for w in words]
-    h = f.text_block(cv, words, times, t, "M", size, CAP_RIGHT - 46, y_top, maxw=1700, cols=cols,
-                     t_out=b + 0.25, sh=0.55)
-    g = eout(P(t, a - 0.1, a + 0.35), 3)
-    f.vline(cv, CAP_RIGHT, y_top - 8, y_top - 8 + (h - 30) * g, EMBER, al * 0.95, th=8)
+    x0, y0, x1, y1 = 110, 110, 560, 250
+    fill_rrect(cv, x0, y0, x1, y1, 70, INKT, 0.92 * alpha)
+    rem = remaining(t)
+    frac = rem / 40.0
+    cx, cy, r = x0 + 70, (y0 + y1) / 2, 40
+    f.ring(cv, cx, cy, r, WHITE, 0.25 * alpha, th=8)
+    if frac > 0.002:
+        cb.arc(cv, cx, cy, r, -math.pi / 2, -math.pi / 2 + 2 * math.pi * frac, CRIM, alpha, 9)
+    sec = int(math.ceil(rem - 1e-6))
+    pulse = 0.5 + 0.5 * math.cos((rem % 1) * 2 * math.pi)
+    f.disc(cv, cx, cy, 9 + 3 * pulse, CRIM, alpha)
+    f.ltr_text(cv, f"0:{sec:02d}", "S", 84, x0 + 300, cy - 50, WHITE, alpha)
 
 
 # ----------------------------------------------------------------------------- scenes
-LINEUP = [(W / 2, 1420, 300)] + [(W / 2 + dx, 2150, 250) for dx in (510, -510)] + \
-         [(W / 2 + dx, 2880, 250) for dx in (510, -510)]
+FAN = [(-600, 150, -15), (-300, 45, -7.5), (0, 0, 0), (300, 45, 7.5), (600, 150, 15)]
+FAN_WHO = [4, 3, 0, 2, 1]                     # creator on each fan slot (the first named in the centre)
 
 
 def sc_hook(t):
-    """'شوفوا هالوجوه زين… خمس أشخاص،' - the line-up of the five, each in their own photo"""
-    cv = f.G["INKBG"].copy()
+    """'شوفوا هالوجوه زين… خمس أشخاص،' - five prints fly up and fan out"""
+    cv = C["paper"].copy()
     words, times = ws(0, 2)
-    f.text_block(cv, words, times, t, "B", 150, W / 2, 380, align="center", cols=[IVORY, IVORY, EMBER], sh=0)
-    tk = tw(idx("خمس"))
-    k5 = eout(P(t, tk - 0.1, tk + 0.4), 4)
-    if k5 > 0:
-        f.static_text(cv, "خمس أشخاص · صوت واحد لرقية", "M", 70, W / 2, 650, MUTED, k5, sh=0, rise=(1 - k5) * 20)
-    for i, (cx, cy, r) in enumerate(LINEUP):
-        s = 0.15 + i * 0.16
-        k = eout(P(t, s, s + 0.55), 4)
-        if k <= 0:
+    words_pop(cv, words, times, t, "B", 160, W / 2, 330, [INKT, INKT, CRIM])
+    for j in [0, 4, 1, 3, 2]:                 # outer cards first, centre on top
+        dx, dy, ang = FAN[j]
+        s0 = 0.05 + [2, 1, 0, 1, 2][j] * 0.12
+        p = P(t, s0, s0 + 0.75)
+        if p <= 0:
             continue
-        rr = r * lerp(0.6, 1.0, k)
-        soft_shadow_disc(cv, cx, cy + (1 - k) * 80, rr, k)
-        avatar(cv, i, cx, cy + (1 - k) * 80, rr, k, ring=EMBER if i == 0 else IVORY, ring_a=0.9 if i == 0 else 0.35)
-        f.static_text(cv, PEOPLE[i]["name"], "S", 64, cx, cy + r + 40, IVORY, k, sh=0)
-        handle(cv, PEOPLE[i]["handle"], cx, cy + r + 140, 46, EMBER, k * 0.9)
+        e = eout(p, 4)
+        img, m = C["pola"][FAN_WHO[j]]
+        sprite(cv, img, m, W / 2 + dx * e, lerp(H + 600, 1850 + dy, e), s=0.95, ang=lerp(ang * 3 + 20, ang, e),
+               sh=0.45)
+    tk = tw(idx("خمس"))
+    k = eout(P(t, tk - 0.1, tk + 0.35), 4)
+    if k > 0:
+        pill_text(cv, "خمس أشخاص · صوت واحد", "S", 78, W / 2, 2800 + (1 - k) * 40, CRIM, WHITE, k)
+        names = "  ·  ".join(p_["name"].split()[0] for p_ in PEOPLE)
+        f.static_text(cv, names, "M", 62, W / 2, 3060, INKT, k * 0.8, sh=0)
     return cv
 
 
+def roll_digits(cv, t, txt, t_settle, cx, y, size, col, alpha=1.0, spin=0.9):
+    """slot-machine digits that spin and land on txt at t_settle"""
+    gl = [f.glyph(ch, "B", size) for ch in txt]
+    total = sum(g_[2] for g_ in gl) + size * 0.04 * (len(txt) - 1)
+    x = cx - total / 2
+    step = size * 1.05
+    for j, (ch, g_) in enumerate(zip(txt, gl)):
+        p = P(t, t_settle - spin + j * 0.12, t_settle + j * 0.12)
+        r = (1 - eout(p, 3)) * (10 + 4 * j)
+        base = int(math.floor(r))
+        fr = r - base
+        for q in (0, 1):
+            d = str((int(ch) + base + q) % 10)
+            a, pad, adv, asc = f.glyph(d, "B", size)
+            yy = y + (fr - q) * step
+            f.blit(cv, a, int(x + (g_[2] - adv) / 2 - pad), int(yy - pad), col, alpha,
+                   clip=(y - size * 0.05, y + size * 1.0))
+        x += g_[2] + size * 0.04
+
+
 def sc_secs(t):
-    """'نطلب منكم أربعين ثانية بس… يمكن تفرق بحياة بنية.' - the big forty, then it becomes the bar"""
-    cv = f.G["INKBG"].copy()
-    cx, cy, R = W / 2, 1500, 620
-    ta = tw(I_ARB)
-    k = eout(P(t, T_SECS - 0.05, T_SECS + 0.5), 3)
-    f.ring(cv, cx, cy, R, IVORY, 0.18 * k, th=14)
-    fill = eout(P(t, ta - 0.15, ta + 0.6), 3)
-    if fill > 0:
-        f.disc(cv, cx, cy, R * 0.98, EMBER, 0.07 * fill)
-        import celebs10 as cb  # arc helper only
-        cb.arc(cv, cx, cy, R, -math.pi / 2, -math.pi / 2 + 2 * math.pi * fill, EMBER, 1.0, 26)
-    kn = eout(P(t, ta - 0.1, ta + 0.35), 4)
-    if kn > 0:
-        a, pad, adv, asc = f.glyph("40", "B", 560)
-        f.blit(cv, a, int(cx - adv / 2 - pad), int(cy - 420 - pad + (1 - kn) * 60), IVORY, kn)
-        f.static_text(cv, "ثانية", "S", 130, cx, cy + 170, EMBER, kn, sh=0)
+    """'نطلب منكم أربعين ثانية بس… يمكن تفرق بحياة بنية.' - crimson ground, the forty spins in"""
+    cv = C["crim"].copy()
     words, times = ws(I_NATLUB, I_NATLUB + 1)
-    f.text_block(cv, words, times, t, "M", 100, W / 2, 560, align="center", sh=0, t_out=tw(I_YMKN) - 0.3)
+    words_pop(cv, words, times, t, "M", 110, W / 2, 620, [WHITE, WHITE])
+    ta = tw(I_ARB)
+    k = eout(P(t, ta - 0.8, ta - 0.4), 3)
+    if k > 0:
+        roll_digits(cv, t, "40", ta + 0.15, W / 2, 900, 880, WHITE, k)
+    words, times = ws(I_THANYA, I_THANYA + 1)
+    words_pop(cv, words, times, t, "S", 150, W / 2, 1880, [WHITE, WHITE])
+    g = eout(P(t, tw(I_THANYA), tw(I_THANYA) + 0.6))
+    f.hline(cv, W / 2 - 420 * g, W / 2 + 420 * g, 2170, WHITE, 0.6, th=6)
     words, times = ws(I_YMKN, I_BNAYA)
-    f.text_block(cv, words, times, t, "B", 128, W / 2, 2380, align="center",
-                 cols=[IVORY, IVORY, IVORY, EMBER], sh=0)
-    # the five, small, still watching
-    for i in range(N):
-        x = W / 2 + (2 - i) * 300
-        avatar(cv, i, x, 3150, 110, k * 0.95, ring=IVORY, ring_a=0.35, ring_th=5)
+    words_pop(cv, words, times, t, "B", 140, W / 2, 2420, [WHITE, WHITE, WHITE, INKT])
     return cv
 
 
 def sc_selfie(t):
-    p = P(t, T_SELFIE, T_HAND + 0.3)
+    """her photo in a tall arch window on paper; her name set huge behind it"""
+    cv = C["paper"].copy()
+    p = P(t, T_SELFIE, T_CARD + 0.3)
+    k = eout(P(t, T_SELFIE - 0.1, T_SELFIE + 0.7), 3)
+    a, pad, adv, asc = f.glyph("رقية", "B", 760)
+    f.blit(cv, a, int(W / 2 - adv / 2 - pad), int(160 - pad + (1 - k) * 80), INKT, k)
+    ww, hh = int(lerp(1300, 1480, ease(p))), int(lerp(2050, 2240, ease(p)))
+    X0, Y0 = int(W / 2 - ww / 2), 900
     x, y = f.drift(t, 2)
-    cv = f.cam(f.G["selfie"], 0.56 + x, lerp(0.54, 0.50, p) + y, lerp(1.30, 1.42, ease(p)))
-    # age block, top-right, on her own photo
+    ph = f.cam(f.G["selfie"], 0.56 + x, 0.52 + y, lerp(1.0, 1.08, ease(p)), out_w=ww, out_h=hh)
+    m = np.maximum(f.rrect_mask(ww, hh, 0, 0, ww, hh * 0.7, ww / 2), f.rrect_mask(ww, hh, 0, hh * 0.3, ww, hh, 40))
+    rev = eout(P(t, T_SELFIE - 0.05, T_SELFIE + 0.6), 3)
+    if rev < 1:
+        m[int(hh * rev):] = 0
+    reg = cv[Y0:Y0 + hh, X0:X0 + ww]
+    reg += (ph - reg) * m[..., None]
     tA = tw(idx("واحد"))
-    k = f.expo_out(P(t, tA - 0.1, tA + 0.5))
-    out = ease(P(t, T_HAND - 0.3, T_HAND))
-    if k > 0:
-        f.dark_patch(cv, 1080, 340, W - 120, 1020, 0.5 * k * (1 - out))
-        a, pad, adv, asc = f.glyph("21", "L", 520)
-        x0, y0 = int(W - 170 - adv - pad), int(370 - pad + (1 - k) * 80)
-        f.blit(cv, a, x0, y0, IVORY, k * (1 - out), clip=(330, 1020))
-        f.static_text(cv, "سنة", "M", 100, W - 170 - adv - 40, 770, EMBER, k * (1 - out), align="right")
-    f.eyebrow(cv, t, "كربلاء · العراق", tw(idx("كربلاء،")) - 0.1, T_HAND + 0.2, y=1120)
+    kb = eout(P(t, tA - 0.1, tA + 0.35), 4)
+    if kb > 0:
+        s = lerp(0.4, 1.0, kb) * (1 + 0.1 * math.sin(math.pi * kb))
+        bx, by = X0 + ww - 40, Y0 + 640
+        f.disc(cv, bx, by, 230 * s, CRIM, kb)
+        f.ltr_text(cv, "21", "B", int(190 * s), bx, by - 150 * s, WHITE, kb)
+        f.static_text(cv, "سنة", "M", int(70 * s), bx, by + 50 * s, WHITE, kb, sh=0)
+    tk = tw(idx("كربلاء،"))
+    kk = eout(P(t, tk - 0.1, tk + 0.4), 4)
+    if kk > 0:
+        pill_text(cv, "كربلاء · العراق", "S", 70, X0 + 300 - (1 - kk) * 80, Y0 + 1500, INKT, WHITE, kk)
     return cv
-
-
-def sc_hand(t):
-    p = P(t, T_HAND - 0.3, T_CARD + 0.3)
-    x, y = f.drift(t, 1)
-    return f.cam(f.G["hand"], 0.47 + x, 0.42 + y, lerp(1.20, 1.10, eout(p, 2)))
 
 
 def sc_card(t):
-    """her chemotherapy record: a slow pan across the sheet, shown as it is"""
-    p = ease(P(t, T_CARD - 0.3, T_DOC + 0.3))
-    x, y = f.drift(t, 3, 0.6)
-    cv = f.cam(f.G["card"], lerp(0.36, 0.60, p) + x, lerp(0.60, 0.40, p) + y, lerp(1.12, 1.24, p),
-               rot=lerp(-0.5, 0.4, p))
-    f.eyebrow(cv, t, "سجل العلاج الكيمياوي", T_CARD + 0.1, T_DOC + 0.2, y=360)
+    """'عدها سرطان بالعظم.' - her treatment card drops onto the table as a print"""
+    cv = C["paper"].copy()
+    e = eout(P(t, T_CARD - 0.25, T_CARD + 0.6), 4)
+    img, m = C["card_pola"]
+    sprite(cv, img, m, W / 2 + 40, lerp(-1500, 1560, e), s=lerp(1.25, 1.0, e),
+           ang=lerp(-18, -4, e) - 0.6 * max(0, t - T_CARD), sh=0.5)
+    pill_text(cv, "التشخيص", "M", 64, W / 2, 230, INKT, WHITE, eout(P(t, T_CARD, T_CARD + 0.4)))
     return cv
 
 
-def sc_doctors(t):
-    p = P(t, T_DOC - 0.3, T_FILE + 0.3)
+def sc_treat(t):
+    """'سوّت عمليات، وأخذت كيمياوي…' - two frames: the bedside round and the consultation"""
+    cv = C["paper"].copy()
+    p = P(t, T_TREAT - 0.3, T_PET + 0.3)
+    gap = 26
+    hh = (H - 3 * gap) // 2
     x, y = f.drift(t, 4)
-    return f.cam(f.G["doctors"], lerp(0.56, 0.44, ease(p)) + x, 0.50 + y, lerp(1.06, 1.14, eout(p, 2)))
+    top = f.cam(f.G["doctors"], lerp(0.40, 0.56, ease(p)) + x, 0.48 + y, 1.06, out_w=W - 2 * gap, out_h=hh)
+    bot = f.cam(C["clinic"], lerp(0.62, 0.46, ease(p)), 0.48, lerp(1.12, 1.04, ease(p)), out_w=W - 2 * gap,
+                out_h=hh)
+    k1 = eout(P(t, T_TREAT - 0.2, T_TREAT + 0.35), 3)
+    tk = tw(idx("وأخذت"))
+    k2 = eout(P(t, tk - 0.25, tk + 0.3), 3)
+    m = rmask(W - 2 * gap, hh, 40)
+    r1 = cv[gap:gap + hh, gap:W - gap]
+    r1 += (top - r1) * (m * k1)[..., None]
+    yb = 2 * gap + hh + int((1 - k2) * 200)
+    r2 = cv[yb:yb + hh, gap:W - gap]
+    hb = r2.shape[0]
+    r2 += (bot[:hb] - r2) * (m[:hb] * k2)[..., None]
+    return cv
+
+
+def sc_pet(t):
+    """'بس المرض رجعلها وزاد.' - the latest scan report; the camera moves down to its conclusion"""
+    cv = C["dark"].copy()
+    p = P(t, T_PET - 0.3, T_FILE + 0.3)
+    img, m = C["pet_card"]
+    k = eout(P(t, T_PET - 0.2, T_PET + 0.5), 3)
+    s = lerp(1.05, 2.0, ease(p))
+    fx, fy = lerp(0.50, 0.52, ease(p)), lerp(0.30, 0.57, ease(p))
+    cx = W / 2 - (fx - 0.5) * 1500 * s
+    cy = H * 0.44 - (fy - 0.5) * 2000 * s + (1 - k) * 500
+    sprite(cv, img, m, cx, cy, s=s, ang=lerp(-3, 0, ease(p)), sh=0.6, alpha=k)
+    pill_text(cv, "تقرير الفحص الأخير", "M", 64, W / 2, 230, CRIM, WHITE, k)
+    return cv
 
 
 def sc_file(t):
-    """a light editorial page: treatment not in Iraq, the file at the Ministry, no answer"""
-    cv = np.empty((H, W, 3), np.float32)
-    g = np.linspace(0, 1, H, dtype=np.float32)[:, None, None]
-    cv[:] = PAPER * (1 - 0.06 * g)
+    """treatment not in Iraq; the Ministry file; a tear-off calendar counts four months; the stamp"""
+    cv = C["paper"].copy()
     words, times = ws(I_ILAJ, I_IRAQ)
-    f.text_block(cv, words, times, t, "B", 138, W - 170, 470, align="right", maxw=1880,
-                 cols=[INKT, EMBER, INKT], sh=0)
+    words_pop(cv, words, times, t, "B", 150, W / 2, 330, [INKT, CRIM, INKT])
     tf = tw(I_MILF)
-    k = eout(P(t, tf - 0.2, tf + 0.5), 4)
-    f.hline(cv, W - 170 - 1820 * eout(P(t, tf - 0.25, tf + 0.6), 3), W - 170, 780, INKT, 0.85, th=6)
+    k = eout(P(t, tf - 0.2, tf + 0.4), 4)
     if k > 0:
-        f.static_text(cv, "ملفها الطبي", "M", 64, W - 170, 860, INKT * 0.6 + PAPER * 0.4, k, align="right", sh=0)
-        tv = tw(idx("بوزارة"))
-        k2 = eout(P(t, tv - 0.1, tv + 0.45), 4)
-        f.static_text(cv, "بوزارة الصحة", "S", 140, W - 170, 960, INKT, k2, align="right", sh=0, rise=(1 - k2) * 30)
+        pill_text(cv, "ملفها بوزارة الصحة", "S", 80, W / 2, 640 + (1 - k) * 40, INKT, WHITE, k)
     c0 = tw(idx("أكثر"))
-    kk = eout(P(t, c0 - 0.2, c0 + 0.35), 4)
-    if kk > 0:
-        f.static_text(cv, "صارله أكثر من", "M", 76, W - 170, 1330, INKT * 0.7 + PAPER * 0.3, kk, align="right", sh=0)
-        n = max(1, min(4, int(clamp((t - c0) / 0.85) * 4) + 1))
-        a, pad, adv, asc = f.glyph(str(n), "B", 620)
-        f.blit(cv, a, int(W - 170 - adv - pad), int(1420 - pad), INKT, kk)
-        f.static_text(cv, "أشهر", "S", 150, W - 170 - adv - 70, 1780, EMBER, kk, align="right", sh=0)
-        # four month blocks, filling
-        bw, gap, y0 = 380, 40, 2260
-        for i in range(4):
-            xr = W - 170 - i * (bw + gap)
-            fl = clamp((t - (c0 + i * 0.22)) / 0.3)
-            m = f.rrect_mask(W, H, xr - bw, y0, xr, y0 + 170, 26)
-            cv += ((INKT * 0.10 + PAPER * 0.90) - cv) * (m * kk)[..., None]
-            if fl > 0:
-                m2 = f.rrect_mask(W, H, xr - bw * eout(fl), y0, xr, y0 + 170, 26)
-                cv += (INKT - cv) * (m2 * kk)[..., None]
+    kc = eout(P(t, tf + 0.3, tf + 0.9), 4)
+    if kc > 0:
+        cx, cy = W / 2, 1720
+        for n in (4, 3, 2, 1):                # 4 at the bottom, 1 on top; 1-3 tear away in turn
+            s_img, s_m = C["sheets"][n - 1]
+            tt = c0 + 0.05 + (n - 1) * 0.42
+            q = P(t, tt, tt + 0.55) if n < 4 else 0.0
+            if q >= 1:
+                continue
+            e = ein_(q)
+            off = (4 - n) * 10
+            sprite(cv, s_img, s_m, cx - 220 * e + off, cy + 900 * e * e + off, s=0.95,
+                   ang=-24 * e, alpha=kc * (1 - q ** 3), sh=0.35 if n == 4 else 0.12)
+        for j in range(6):
+            f.disc(cv, cx - 300 + j * 120, cy - 470, 20, INKT, kc)
+        f.static_text(cv, "أكثر من أربع أشهر", "S", 96, W / 2, 2340, INKT, eout(P(t, c0, c0 + 0.4)), sh=0)
     tn = tw(I_MUHAD)
-    k3 = f.expo_out(P(t, tn - 0.08, tn + 0.35))
-    if k3 > 0:
-        # the stamp: no reply
-        s = lerp(1.25, 1.0, k3)
-        cx, cy = W / 2 + 140, 2930
-        bw2, bh2 = 1300 * s, 330 * s
-        f.rrect_stroke(cv, cx - bw2 / 2, cy - bh2 / 2, cx + bw2 / 2, cy + bh2 / 2, 30, EMBER, k3, th=14)
-        f.static_text(cv, "ومحد رد عليه", "B", int(150 * s), cx, cy - 115 * s, EMBER, k3, sh=0)
+    ks = P(t, tn - 0.08, tn + 0.22)
+    if ks > 0:
+        sprite(cv, None, C["stamp"], W / 2, 2880, s=lerp(1.6, 1.0, eout(ks, 3)), ang=-7,
+               alpha=clamp(ks * 3) * 0.95, col=CRIM)
     return cv
 
 
 def sc_turn(t):
-    """'وهنا يجي دوركم…' - the five rush in on a dark ground"""
-    cv = f.G["INKBG"].copy()
+    """'وهنا يجي دوركم…' - crimson, the words punch in"""
+    cv = C["crim"].copy()
     words, times = ws(I_WAHNA, I_WAHNA + 2)
-    f.text_block(cv, words, times, t, "B", 200, W / 2, 1150, align="center", cols=[IVORY, IVORY, EMBER], sh=0)
-    td = times[2]
-    g = eout(P(t, td, td + 0.5), 3)
-    f.hline(cv, W / 2 - 320 * g, W / 2 + 320 * g, 1560, EMBER, 0.9, th=6)
-    for i in range(N):
-        s = T_TURN + 0.1 + i * 0.07
-        k = eout(P(t, s, s + 0.45), 4)
-        x = W / 2 + (2 - i) * 360
-        avatar(cv, i, x + (1 - k) * (-600), 2150, 160, k, ring=IVORY, ring_a=0.4, ring_th=6)
+    words_pop(cv, words, times, t, "B", 240, W / 2, 1450, [WHITE, WHITE, INKT])
     return cv
 
 
-def car_pos(t):
-    """continuous carousel index: steps to each creator as they are named"""
-    a = 0.0
-    for n in range(1, N):
-        a += ease(P(t, REV[n] - 0.18, REV[n] + 0.22))
-    return a
+DROP = [-6, 5, -3, 7, -2]
 
 
-def sc_carousel(t):
-    """the five named one by one: the named one comes to the centre, large, with name and handle"""
-    a = car_pos(t)
-    i0 = int(math.floor(a))
-    fr = a - i0
-    cv = C["avbg"][min(i0, N - 1)].copy()
-    if fr > 0 and i0 + 1 < N:
-        cv = cv * (1 - fr) + C["avbg"][i0 + 1] * fr
-    f.hline(cv, W / 2 - 70, W / 2 + 70, 470, EMBER, 0.9, th=5)
-    f.static_text(cv, "نناشد", "M", 76, W / 2, 510, EMBER, 1.0, sh=0)
-    cy = 1500
-    order = sorted(range(N), key=lambda i: -abs(i - a))
-    for i in order:
-        d = i - a                                   # >0: waiting on the left (RTL: next comes from the left)
-        ad = abs(d)
-        if ad > 2.2:
+def sc_names(t):
+    """the five named one by one: each print drops onto the stack; name and handle below"""
+    cv = C["paper"].copy()
+    pill_text(cv, "نناشد", "S", 74, W / 2, 210, CRIM, WHITE, 1.0)
+    j = max([n for n in range(N) if t >= REV[n] - 0.12] or [0])
+    for n in range(N):
+        p = P(t, REV[n] - 0.12, REV[n] + 0.33)
+        if p <= 0:
             continue
-        x = W / 2 - d * 980
-        r = lerp(560, 230, clamp(ad))
-        al = clamp(1.6 - ad * 0.7)
-        if ad < 0.5:
-            soft_shadow_disc(cv, x, cy, r, al)
-        avatar(cv, i, x, cy, r, al, ring=EMBER, ring_a=clamp(1 - ad * 2) * 0.95, ring_th=12)
-    # name + handle of the nearest
-    j = int(round(a))
-    k = 1 - clamp(abs(a - j) * 3)
-    s = REV[j]
-    kin = eout(P(t, s - 0.05, s + 0.35), 4)
-    al = min(k, kin) if j > 0 else min(1.0, kin)
-    f.static_text(cv, PEOPLE[j]["name"], "B", 150, W / 2, 2200, IVORY, al, sh=0, rise=(1 - kin) * 40)
-    handle(cv, PEOPLE[j]["handle"], W / 2, 2460, 84, EMBER, al)
-    # step dots
+        e = eout(p, 4)
+        img, m = C["pola"][n]
+        sprite(cv, img, m, W / 2 + lerp(-900, 0, e), lerp(400, 1520, e), s=lerp(1.9, 1.55, e),
+               ang=lerp(-30, DROP[n], e), sh=0.5, alpha=clamp(p * 4))
+    k = eout(P(t, REV[j], REV[j] + 0.35), 4)
+    f.static_text(cv, PEOPLE[j]["name"], "B", 150, W / 2, 2650 + (1 - k) * 40, INKT, k, sh=0)
+    pill_text(cv, PEOPLE[j]["handle"], "M", 74, W / 2, 2920 + (1 - k) * 40, CRIM, WHITE, k)
     for i in range(N):
-        x = W / 2 + (2 - i) * 80
-        f.disc(cv, x, 3330, 16 if i == j else 10, EMBER if i == j else IVORY, 1.0 if i <= j else 0.3)
+        f.disc(cv, W / 2 + (2 - i) * 70, 3420, 15 if i == j else 10, CRIM if i <= j else GREY,
+               1.0 if i <= j else 0.5)
     return cv
 
 
-# crowd dots for the reach scene
-_rng = np.random.default_rng(11)
-CROWD = []
-while len(CROWD) < 230:
-    x, y = _rng.uniform(140, W - 140), _rng.uniform(1250, 3550)
-    if 2120 < y < 2680:
-        continue
-    CROWD.append((x, y))
+TILES = [(160 + c * 210, 1250 + r * 350) for r in range(5) for c in range(9)]
 
 
 def sc_reach(t):
-    """'انتو صوتكم يوصل لناس احنا ما نوصلهم' - rings spread from their avatars and light up people"""
-    cv = f.G["INKBG"].copy()
-    ay = 2400
-    xs = [W / 2 + (2 - i) * 380 for i in range(N)]
+    """'انتو صوتكم يوصل لناس احنا ما نوصلهم' - from the five, a wave lights up screen after screen"""
+    cv = C["dark"].copy()
     t0 = T_REACH
-    # rings
+    ay = 3240
+    xs = [W / 2 + (2 - i) * 330 for i in range(N)]
+    for (x, y) in TILES:
+        dmin = min(math.hypot(x + 85 - xx, y + 150 - ay) for xx in xs)
+        lit = eout(clamp((t - t0 - 0.2 - (dmin - 200) / 1400) / 0.35), 3)
+        fill_rrect(cv, x, y, x + 170, y + 300, 26, WHITE, 0.08 + 0.06 * (1 - lit))
+        if lit > 0:
+            fill_rrect(cv, x + 6, y + 6, x + 164, y + 294, 22, CRIM, 0.95 * lit)
+            f.disc(cv, x + 85, y + 120, 34, WHITE, 0.9 * lit)
+            f.hline(cv, x + 40, x + 130, y + 210, WHITE, 0.7 * lit, th=10)
+            f.hline(cv, x + 55, x + 115, y + 245, WHITE, 0.5 * lit, th=10)
     for i, x in enumerate(xs):
-        for q in range(3):
-            ph = (t - t0 - i * 0.12 - q * 0.75)
-            if ph < 0:
-                continue
-            ph = ph % 2.25
-            rr = 140 + ph * 900
-            f.ring(cv, x, ay, rr, EMBER, 0.32 * (1 - ph / 2.25) ** 1.5, th=5)
-    # crowd: lit when the nearest wave has reached them
-    for (x, y) in CROWD:
-        dmin = min(math.hypot(x - xx, y - ay) for xx in xs)
-        lit = clamp((t - t0 - (dmin - 140) / 900) / 0.4)
-        f.disc(cv, x, y, 9, EMBER if lit > 0 else IVORY, 0.18 + 0.7 * lit)
-    for i, x in enumerate(xs):
-        k = eout(P(t, t0 - 0.2 + i * 0.05, t0 + 0.3 + i * 0.05), 4)
-        avatar(cv, i, x, ay, 150, k, ring=IVORY, ring_a=0.5, ring_th=6)
-    # the lines
-    f.dark_patch(cv, 120, 300, W - 120, 1150, 0.55, soft=120)
-    words, times = ws(I_INTU, I_NWSL)
-    t_out = tw(I_KUL) - 0.5
-    f.text_block(cv, words, times, t, "B", 132, W / 2, 380, align="center", maxw=1850,
-                 cols=[EMBER if w in ("صوتكم",) else IVORY for w in words], sh=0, t_out=t_out)
+        k = eout(P(t, t0 - 0.2 + i * 0.06, t0 + 0.3 + i * 0.06), 4)
+        avatar(cv, i, x, ay, 140, k, ring=WHITE, ring_a=0.8, ring_th=8)
+    t_out = tw(I_KUL) - 0.45
+    al = 1 - ease(P(t, t_out, t_out + 0.3))
+    if al > 0:
+        top = cv[:1220].copy()
+        words, times = ws(I_INTU, I_NWSL)
+        words_pop(cv, words, times, t, "B", 122, W / 2, 380, [CRIM if w == "صوتكم" else WHITE for w in words])
+        cv[:1220] = top + (cv[:1220] - top) * al
     words, times = ws(I_KUL, I_QISSA)
-    f.text_block(cv, words, times, t, "B", 132, W / 2, 380, align="center", maxw=1850,
-                 cols=[EMBER if w in ACCENT else IVORY for w in words], sh=0)
+    words_pop(cv, words, times, t, "B", 122, W / 2, 380, [CRIM if w in ACCENT else WHITE for w in words])
     return cv
 
 
-def sc_story(t):
-    """'ستوري وحدة منكم…' - her last photo framed as a story, then it opens full and holds the plea"""
-    cv = f.G["INKBG"].copy()
+def sc_hug(t):
+    """'ستوري وحدة منكم…' - the hospital hug, framed as a story; it opens full for the last words"""
+    cv = C["paper"].copy()
     tl = tw(I_LA)
     e = ease(P(t, tl - 0.55, tl + 0.05))
-    x0, y0, x1, y1 = lerp(230, 0, e), lerp(330, 0, e), lerp(W - 230, W, e), lerp(H - 420, H, e)
-    p = P(t, T_STORYSC, DUR)
-    x, y = f.drift(t, 5)
-    ph = f.cam(f.G["wrist"], 0.40 + x, lerp(0.50, 0.45, ease(p)) + y, lerp(1.05, 1.16, ease(p)))
+    k = eout(P(t, T_HUG - 0.1, T_HUG + 0.6), 3)
+    x0, x1 = lerp(170, 0, e), lerp(W - 170, W, e)
+    y0, y1 = lerp(330, 0, e) + (1 - k) * 900, lerp(H - 300, H, e) + (1 - k) * 900
+    p = P(t, T_HUG, DUR)
+    ph = f.cam(C["hug"], 0.46, lerp(0.42, 0.38, ease(p)), lerp(1.04, 1.14, ease(p)))
     ph *= f.G["SCRIM"]
-    m = f.rrect_mask(W, H, x0, y0, x1, y1, lerp(60, 0, e))
-    cv += (ph - cv) * m[..., None]
     if e < 0.99:
-        f.rrect_stroke(cv, x0, y0, x1, y1, 60, IVORY, 0.25 * (1 - e), th=4)
-        # story segments along the top of the frame: one per creator, filling in turn
-        segw = (x1 - x0 - 120 - (N - 1) * 16) / N
+        sm = cv2.GaussianBlur(f.rrect_mask(W, H, x0, y0 + 40, x1, y1 + 40, 64), (0, 0), 40)
+        cv *= (1 - 0.35 * sm * (1 - e))[..., None]
+    m = f.rrect_mask(W, H, x0, y0, x1, y1, lerp(64, 0, e))
+    cv += (ph - cv) * (m * k)[..., None]
+    if e < 0.99:
+        segw = (x1 - x0 - 120 - (N - 1) * 14) / N
         for i in range(N):
-            sx1 = x1 - 60 - i * (segw + 16)
-            fl = clamp((t - (T_STORYSC + 0.2 + i * 0.55)) / 0.55)
-            f.hline(cv, sx1 - segw, sx1, y0 + 60, IVORY, 0.35 * (1 - e), th=9)
-            f.hline(cv, sx1 - segw * fl, sx1, y0 + 60, IVORY, 0.95 * (1 - e) * (fl > 0), th=9)
-            avatar(cv, i, sx1 - segw / 2, y0 + 150, 50, (1 - e) * (0.5 + 0.5 * (fl > 0)), ring=EMBER,
-                   ring_a=0.9 * (fl > 0 and fl < 1), ring_th=5)
-    # the close
-    k = P(t, tl - 0.4, tl)
+            sx1 = x1 - 60 - i * (segw + 14)
+            fl = clamp((t - (T_HUG + 0.25 + i * 0.6)) / 0.6)
+            f.hline(cv, sx1 - segw, sx1, y0 + 56, WHITE, 0.35 * (1 - e) * k, th=9)
+            if fl > 0:
+                f.hline(cv, sx1 - segw * fl, sx1, y0 + 56, WHITE, 0.95 * (1 - e) * k, th=9)
+            avatar(cv, i, sx1 - segw / 2, y0 + 150, 52, (1 - e) * k * (0.55 + 0.45 * (fl > 0)),
+                   ring=CRIM, ring_a=0.95 if 0 < fl < 1 else 0.0, ring_th=6)
+    kd = P(t, tl - 0.4, tl)
     gg = np.linspace(0, 1, H, dtype=np.float32)
-    cv *= (1 - 0.55 * k * np.clip(1 - np.abs(gg - 0.60) / 0.22, 0, 1) ** 1.2)[:, None, None]
+    cv *= (1 - 0.5 * kd * np.clip(1 - np.abs(gg - 0.58) / 0.24, 0, 1) ** 1.2)[:, None, None]
     words, times = ws(I_LA, I_LA + 2)
     words = [w.rstrip(".") for w in words]
-    f.text_block(cv, words, times, t, "B", 190, W / 2, 2120, align="center", cols=[IVORY, IVORY, EMBER], sh=0.7)
+    words_pop(cv, words, times, t, "B", 200, W / 2, 2050, [WHITE, WHITE, CRIM])
     return cv
 
 
@@ -486,34 +646,80 @@ def sc_donate(t):
     return f.sc_donate((t - T_DON) * 1.6 + f.VO_END)
 
 
-SC = [(sc_hook, 0.0, T_SECS), (sc_secs, T_SECS, T_SELFIE), (sc_selfie, T_SELFIE, T_HAND),
-      (sc_hand, T_HAND, T_CARD), (sc_card, T_CARD, T_DOC), (sc_doctors, T_DOC, T_FILE),
-      (sc_file, T_FILE, T_TURN), (sc_turn, T_TURN, T_CAR), (sc_carousel, T_CAR, T_REACH),
-      (sc_reach, T_REACH, T_STORYSC), (sc_story, T_STORYSC, T_DON), (sc_donate, T_DON, DUR)]
-TR_ = [(0.26, "push"), (0.30, "zoomthrough"), (0.22, "push"), (0.28, "focus"), (0.24, "flash"),
-       (0.30, "wipe"), (0.30, "wipe"), (0.26, "dissolve"), (0.28, "dissolve"), (0.30, "dissolve"),
-       (0.32, "dissolve")]
-PHOTO = (sc_selfie, sc_hand, sc_card, sc_doctors)
-CAPS = [(I_HAY, I_SANA), (I_ADHA, I_ATHM), (I_SAWWAT, I_KIMIA), (I_BAS, I_ZAD), (I_STORY, I_ILAJHA)]
+SC = [(sc_hook, 0.0, T_SECS), (sc_secs, T_SECS, T_SELFIE), (sc_selfie, T_SELFIE, T_CARD),
+      (sc_card, T_CARD, T_TREAT), (sc_treat, T_TREAT, T_PET), (sc_pet, T_PET, T_FILE),
+      (sc_file, T_FILE, T_TURN), (sc_turn, T_TURN, T_NAMES), (sc_names, T_NAMES, T_REACH),
+      (sc_reach, T_REACH, T_HUG), (sc_hug, T_HUG, T_DON), (sc_donate, T_DON, DUR)]
+TR_ = [(0.28, "iris"), (0.30, "blinds"), (0.26, "pageup"), (0.28, "columns"), (0.28, "zoomblur"),
+       (0.28, "diag"), (0.26, "iris"), (0.26, "pageup"), (0.30, "zoomblur"), (0.30, "columns"),
+       (0.34, "blinds")]
+CAPS = [(sc_selfie, I_HAY, I_SANA), (sc_card, I_ADHA, I_ATHM), (sc_treat, I_SAWWAT, I_KIMIA),
+        (sc_pet, I_BAS, I_ZAD), (sc_hug, I_STORY, I_ILAJHA)]
 
 
 def mix(kind, A, B, t, p):
-    if kind == "flash":                       # a soft exposure bloom between two photographs
-        a, b = A(t), B(t)
-        w = ease(p)
-        fl = math.sin(math.pi * p) ** 2
-        out = a * (1 - w) + b * w
-        return out + (255 - out) * 0.35 * fl
-    if kind == "wipe":                        # RTL wipe with a soft ember edge
-        a, b = A(t), B(t)
+    a, b = A(t), B(t)
+    if kind == "iris":                         # B opens as a growing circle from the centre
         e = ease(p)
-        edge = W * (1 - e)
-        xx = np.arange(W, dtype=np.float32)
-        m = np.clip((xx - edge) / 90 + 0.5, 0, 1)[None, :, None]
-        out = a * (1 - m) + b * m
-        glow = np.exp(-((xx - edge) / 40) ** 2)[None, :, None] * math.sin(math.pi * p)
-        return out + (EMBER - out) * 0.6 * glow
-    return f.mix(kind, A, B, t, p)
+        r = e * math.hypot(W, H) * 0.85
+        yy, xx = np.ogrid[0:H, 0:W]
+        d = np.sqrt((xx - W / 2) ** 2 + (yy - H * 0.80) ** 2)
+        m = np.clip((r - d) / 6 + 0.5, 0, 1).astype(np.float32)[..., None]
+        a = cv2.warpAffine(a, cv2.getRotationMatrix2D((W / 2, H * 0.48), 0, 1 + 0.06 * e), (W, H),
+                           borderMode=cv2.BORDER_REFLECT)
+        return a * (1 - m) + b * m
+    if kind == "blinds":                       # ten horizontal blinds turn over from A to B, top first
+        n = 10
+        bh = H / n
+        yy = np.arange(H, dtype=np.float32)
+        band = (yy % bh) / bh
+        q = np.clip(p * 1.6 - np.floor(yy / bh) / n * 0.6, 0, 1)
+        m = np.clip((q - band) * 40, 0, 1).astype(np.float32)[:, None, None]
+        return a * (1 - m) + b * m
+    if kind == "pageup":                       # B slides up as a sheet over A, which recedes
+        e = ease(p)
+        off = int((1 - e) * H)
+        out = cv2.warpAffine(a, cv2.getRotationMatrix2D((W / 2, H / 2), 0, 1 - 0.06 * e), (W, H),
+                             borderMode=cv2.BORDER_REFLECT) * (1 - 0.45 * e)
+        if off < H:
+            out[off:] = b[:H - off]
+            sh0 = max(0, off - 120)
+            if off > sh0:
+                g = np.linspace(0, 1, off - sh0, dtype=np.float32)[:, None, None]
+                out[sh0:off] *= 1 - 0.4 * g
+        return out
+    if kind == "columns":                      # three columns rise in turn (right first), revealing B
+        out = a.copy()
+        cw = W // 3
+        for c in range(3):
+            q = ease(clamp(p * 1.5 - (2 - c) * 0.25))
+            off = int((1 - q) * H)
+            x0, x1 = c * cw, W if c == 2 else (c + 1) * cw
+            if off < H:
+                out[off:, x0:x1] = b[off:, x0:x1]
+        return out
+    if kind == "zoomblur":
+        e = ease(p)
+        a2 = cv2.warpAffine(a, cv2.getRotationMatrix2D((W / 2, H / 2), 0, 1 + 0.35 * e), (W, H),
+                            borderMode=cv2.BORDER_REFLECT)
+        b2 = cv2.warpAffine(b, cv2.getRotationMatrix2D((W / 2, H / 2), 0, 1 + 0.25 * (1 - e)), (W, H),
+                            borderMode=cv2.BORDER_REFLECT)
+        bl = 1 + 26 * math.sin(math.pi * p)
+        a2 = cv2.GaussianBlur(a2, (0, 0), bl)
+        if p < 0.97:
+            b2 = cv2.GaussianBlur(b2, (0, 0), bl)
+        return a2 * (1 - e) + b2 * e
+    if kind == "diag":                         # a crimson band sweeps diagonally, right to left
+        e = ease(p)
+        yy, xx = np.ogrid[0:H, 0:W]
+        u = ((W - xx) + yy * 0.35) / (W + H * 0.35)
+        edge = e * 1.3 - 0.15
+        mb = np.clip((edge - u) * 40, 0, 1).astype(np.float32)[..., None]
+        band = np.exp(-((u - edge + 0.06) / 0.05) ** 2).astype(np.float32)[..., None]
+        out = a * (1 - mb) + b * mb
+        return out + (CRIM - out) * band * math.sin(math.pi * p)
+    w = ease(p)
+    return a * (1 - w) + b * w
 
 
 def render_raw(t):
@@ -534,21 +740,14 @@ def render_raw(t):
 def render(t, fi=0):
     load11()
     cv = render_raw(t).astype(np.float32)
-    if any(s <= t < e and fn in PHOTO for fn, s, e in SC):
-        cv *= f.G["SCRIM"]
-    for i0, i1 in CAPS:
-        caption(cv, t, i0, i1)
-    # the 40-second bar: appears as the big forty hands over, leaves before the donation details
-    ba = ease(P(t, T_SELFIE - 0.2, T_SELFIE + 0.4)) * (1 - ease(P(t, T_DON - 0.4, T_DON)))
-    ba *= 1 - ease(P(t, T_FILE - 0.3, T_FILE + 0.05)) * (1 - ease(P(t, T_TURN - 0.05, T_TURN + 0.3)))
-    if ba > 0:
-        g = np.linspace(0, 1, 420, dtype=np.float32)
-        cv[:420] *= (1 - 0.45 * ba * (1 - g) ** 1.5)[:, None, None]
-        story_bar(cv, t, ba)
-    cv *= f.G["VIG"]
+    for fn, i0, i1 in CAPS:
+        kcap(cv, t, i0, i1, dark=fn is sc_pet)
+    sa = ease(P(t, T_SELFIE - 0.1, T_SELFIE + 0.4)) * (1 - ease(P(t, T_DON - 0.4, T_DON)))
+    stopwatch(cv, t, sa)
+    cv *= f.G["VIG"] * 0.5 + 0.5
     gr = cv2.resize(f.G["GRAIN"][fi % 6], (W, H), interpolation=cv2.INTER_LINEAR)
     lum = cv.mean(axis=2, keepdims=True) / 255
-    cv += gr[..., None] * (0.35 + 1.1 * lum * (1 - lum))
+    cv += gr[..., None] * (0.3 + 0.9 * lum * (1 - lum))
     return np.clip(cv, 0, 255).astype(np.uint8)
 
 
@@ -572,7 +771,7 @@ def encode(path):
     pr.stdin.close()
     if pr.wait() != 0:
         raise SystemExit("ffmpeg failed")
-    print("->", path)
+    print("->", path, flush=True)
 
 
 if __name__ == "__main__":
@@ -581,6 +780,8 @@ if __name__ == "__main__":
     if "--stills" in a:
         d = OUT / "stills"
         d.mkdir(exist_ok=True)
+        for p_ in d.glob("*.jpg"):
+            p_.unlink()
         for tt in [float(x) for x in a[a.index("--stills") + 1].split(",")]:
             Image.fromarray(render(tt, int(tt * FPS))).resize((540, 960), Image.LANCZOS).save(
                 d / f"t{tt:05.2f}.jpg", quality=90)
