@@ -48,16 +48,15 @@ def story():
     f.static_text(cv, "صوته يوصل لناس هواية…", "M", 76, W / 2, 1930, WHITE, sh=0)
     f.static_text(cv, "ومنشنكم ممكن يخلّيه يشوف قصة رقية", "M", 76, W / 2, 2040, WHITE, sh=0)
     # mock comment card (generic, no platform branding)
-    x0, x1, y0, y1 = 170, W - 170, 2230, 2620
+    x0, x1, y0, y1 = 170, W - 170, 2230, 2560
     card_shadow(cv, x0, y0, x1, y1, 56, a=0.35)
     v.fill_rrect(cv, x0, y0, x1, y1, 56, WHITE, 1.0)
-    f.static_text(cv, "انسخ واكتب بالتعليق:", "M", 56, x1 - 70, y0 + 50, GREY, align="right", sh=0)
-    f.disc(cv, x1 - 130, y0 + 245, 62, (225, 220, 214), 1.0)
-    f.disc(cv, x1 - 130, y0 + 228, 24, (190, 184, 178), 1.0)
+    f.disc(cv, x1 - 130, y0 + 195, 62, (225, 220, 214), 1.0)
+    f.disc(cv, x1 - 130, y0 + 178, 24, (190, 184, 178), 1.0)
     a, pad, adv, asc = f.glyph(HANDLE, "B", 70)
     hx1 = x1 - 230
-    f.blit(cv, a, int(hx1 - adv - pad), int(y0 + 165 - pad), CRIM)
-    f.static_text(cv, "شوف قصة رقية وساعدنا نوصّل صوتها", "S", 66, hx1, y0 + 270, INKT, align="right", sh=0)
+    f.blit(cv, a, int(hx1 - adv - pad), int(y0 + 110 - pad), CRIM)
+    f.static_text(cv, "شوف قصة رقية وساعدنا نوصّل صوتها", "S", 66, hx1, y0 + 220, INKT, align="right", sh=0)
     # link frame
     v.pill_text(cv, "رابط الفيديو هنا ↓", "S", 60, W / 2, 2730, WHITE, CRIM)
     bx0, by0, bx1, by1 = W / 2 - 760, 2880, W / 2 + 760, 3160
