@@ -38,21 +38,15 @@ def cover():
 
 def invite():
     cv = v.blank()
-    v.stamp(cv, "دعوة", 540, 230, -6, 1.0, 54)
-    f.text(cv, "أستاذ هشام الذهبي…", "R", 88, 540, 400, INK)
-    f.text(cv, "مرتضى هشام الذهبي…", "R", 88, 540, 520, INK)
+    v.stamp(cv, "دعوة", 540, 260, -6, 1.0, 58)
+    f.text(cv, "أستاذ هشام الذهبي…", "R", 92, 540, 440, INK)
+    f.text(cv, "مرتضى هشام الذهبي…", "R", 92, 540, 570, INK)
     for (name, handle, key), x, ang in zip(PEOPLE, (790, 290), (5, -5)):
-        v.polaroid(cv, v.M[key], x, 790, 300, 300, ang, caption="مرتضى" if key == "murtadha" else "هشام", fy=0.4, bottom=80)
-    f.text(cv, "بادروا بحملة رقية", "K", 120, 540, 1110, RED)
-    v.pen_line(cv, [(250, 1222), (540, 1234), (830, 1218)], 1.0)
-    lines = [("رقية لؤي · 21 سنة · من كربلاء", INK), ("تقاريرها الطبية: علاجها برّا العراق", INK),
-             ("خمس أشهر ننطر وزارة الصحة… وماكو أي جواب", INK)]
-    for i, (s, c) in enumerate(lines):
-        y = 1320 + i * 92
-        f.disc(cv, 975, y, 9, RED)
-        f.text(cv, s, "PB", 44, 950, y, c, align="r")
-    f.text(cv, "دگّينا كل الأبواب… وبقى بابكم", "KX", 58, 540, 1650, INK)
-    f.text(cv, "خطوتكم تغيّر", "K", 92, 540, 1790, RED)
+        v.polaroid(cv, v.M[key], x, 900, 320, 320, ang, caption="مرتضى" if key == "murtadha" else "هشام",
+                   fy=0.4, bottom=80)
+    f.text(cv, "بادروا بحملة رقية", "K", 104, 540, 1300, INK)
+    f.text(cv, "ووصّلوا صوتها", "K", 120, 540, 1470, RED)
+    v.pen_line(cv, [(270, 1580), (540, 1592), (810, 1576)], 1.0)
     return cv
 
 
