@@ -37,16 +37,34 @@ def cover():
 
 
 def invite():
-    cv = v.blank()
-    v.stamp(cv, "دعوة", 540, 260, -6, 1.0, 58)
-    f.text(cv, "أستاذ هشام الذهبي…", "R", 92, 540, 440, INK)
-    f.text(cv, "مرتضى هشام الذهبي…", "R", 92, 540, 570, INK)
-    for (name, handle, key), x, ang in zip(PEOPLE, (790, 290), (5, -5)):
-        v.polaroid(cv, v.M[key], x, 900, 320, 320, ang, caption="مرتضى" if key == "murtadha" else "هشام",
-                   fy=0.4, bottom=80)
-    f.text(cv, "بادروا بحملة رقية", "K", 104, 540, 1300, INK)
-    f.text(cv, "ووصّلوا صوتها", "K", 120, 540, 1470, RED)
-    v.pen_line(cv, [(270, 1580), (540, 1592), (810, 1576)], 1.0)
+    """solid ink background, two large overlapping portraits, one ask"""
+    cv = np.empty((f.H, f.W, 3), np.float32)
+    cv[:] = np.asarray(INK, np.float32)
+    CR = (0.957, 0.937, 0.898)
+    f.text(cv, "نداء إلى", "KX", 44, 540, 250, (0.75, 0.78, 0.85))
+    f.hbar(cv, 440, 640, 310, 4, RED)
+    # portraits: rings + circular crops, overlapping in the middle
+    import cv2
+    for img, x in ((v.M["murtadha"], 300), (v.M["hisham"], 780)):
+        d = int(360 * f.K)
+        im = v.fit(img, d, d, 0.42)
+        yy, xx = np.mgrid[0:d, 0:d].astype(np.float32)
+        r = d / 2
+        m = np.clip(r - 0.5 - np.sqrt((xx - r + .5) ** 2 + (yy - r + .5) ** 2), 0, 1)
+        f.disc(cv, x, 640, 192, CR)
+        x0, y0 = int(x * f.K - d / 2), int(640 * f.K - d / 2)
+        reg = cv[y0:y0 + d, x0:x0 + d]
+        reg += (im - reg) * m[..., None]
+    f.disc(cv, 540, 640, 40, RED)
+    f.text(cv, "+", "K", 64, 540, 646, CR)
+    f.text(cv, "هشام الذهبي", "KX", 44, 780, 900, CR)
+    f.text(cv, "مرتضى هشام الذهبي", "KX", 44, 300, 900, CR)
+    f.text(cv, "@husham.althahabi", "PB", 32, 780, 960, (0.75, 0.78, 0.85))
+    f.text(cv, "@jr_husham", "PB", 32, 300, 960, (0.75, 0.78, 0.85))
+    f.text(cv, "بادروا", "K", 190, 540, 1210, CR)
+    f.text(cv, "بحملة رقية", "K", 120, 540, 1400, CR)
+    f.box(cv, 130, 1530, 950, 1690, 80, RED)
+    f.text(cv, "ووصّلوا صوتها", "K", 84, 540, 1610, CR)
     return cv
 
 
