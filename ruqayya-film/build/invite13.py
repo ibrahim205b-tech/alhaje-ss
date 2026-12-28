@@ -19,7 +19,7 @@ def panel(cv, img, x0, y0, x1, y1, fx, fy, name, handle):
     w, h = int((x1 - x0) * K), int((y1 - y0) * K)
     ph = v.fit(img, w, h, fy, fx)
     g = np.linspace(0, 1, h, dtype=np.float32)[:, None, None]
-    shade = np.clip((g - 0.55) / 0.45, 0, 1) ** 1.4 * 0.85
+    shade = np.clip((g - 0.78) / 0.22, 0, 1) ** 1.2 * 0.85
     ph = ph * (1 - shade) + INK * shade
     m = f.rrect(w, h, int(40 * K))
     X0, Y0 = int(x0 * K), int(y0 * K)
@@ -37,10 +37,10 @@ def build():
     # header
     f.frame_line(cv, 380, 112, 700, 184, 36, RED, 1.0, th=3)
     f.text(cv, "دعوة خاصة", "KX", 38, 540, 148, CR)
-    hisham = v.clip_frame("hisham_a", 50)
-    murtadha = v.clip_frame("murtadha_a", 80)
-    panel(cv, hisham, 553, 240, 1020, 1150, 0.55, 0.32, "أستاذ هشام الذهبي", "@husham.althahabi")
-    panel(cv, murtadha, 60, 240, 527, 1150, 0.42, 0.62, "مرتضى هشام الذهبي", "@jr_husham")
+    hisham = v.M["hisham_src"]
+    murtadha = v.M["murtadha_src"]
+    panel(cv, hisham, 553, 240, 1020, 1150, 0.45, 0.6, "أستاذ هشام الذهبي", "@husham.althahabi")
+    panel(cv, murtadha, 60, 240, 527, 1150, 0.45, 0.4, "مرتضى هشام الذهبي", "@jr_husham")
     # red joint
     f.disc(cv, 540, 1150, 46, RED)
     f.text(cv, "+", "K", 70, 540, 1156, CR)

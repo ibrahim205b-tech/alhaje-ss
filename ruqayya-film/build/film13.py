@@ -55,6 +55,8 @@ def load():
         M[k] = rd(A12 / "source" / f"{k}.jpg")
     M["hisham"] = rd(A12 / "people" / "media08_crop.png")
     M["murtadha"] = rd(A12 / "people" / "media07_crop.png")
+    M["hisham_src"] = rd(A12 / "people" / "media08_source.png")
+    M["murtadha_src"] = rd(A12 / "people" / "media07_source.png")
     M["donate"] = json.load(open(A12 / "donate.json"))
     for c in ["hisham_a", "hisham_b", "murtadha_a", "murtadha_b"]:
         M[c] = sorted((A / "work" / "frames" / c).glob("*.jpg"))

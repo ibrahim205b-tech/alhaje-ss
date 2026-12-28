@@ -36,8 +36,8 @@ def build():
     f.text(cv, "حملة رقية", "KX", 38, 540, 148, CR)
     f.text(cv, "علّقوا بيوزراتهم", "K", 112, 540, 340, CR)
     f.text(cv, "حتى يوصلهم صوت رقية", "KX", 58, 540, 480, PINK)
-    card(cv, v.clip_frame("hisham_a", 50), 590, 0.55, 0.3, "أستاذ هشام الذهبي", "@husham.althahabi")
-    card(cv, v.clip_frame("murtadha_a", 80), 1030, 0.42, 0.6, "مرتضى هشام الذهبي", "@jr_husham")
+    card(cv, v.M["hisham_src"], 590, 0.45, 0.7, "أستاذ هشام الذهبي", "@husham.althahabi")
+    card(cv, v.M["murtadha_src"], 1030, 0.45, 0.3, "مرتضى هشام الذهبي", "@jr_husham")
     # comment bar mock
     y = 1500
     f.box(cv, 70, y, 1010, y + 124, 62, CR)
