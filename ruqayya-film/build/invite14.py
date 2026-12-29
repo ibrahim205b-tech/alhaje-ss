@@ -1,5 +1,6 @@
-"""v14 single invite story (4K, 9:16): Tala Al-Khalil's full-length photo as a tall panel,
-an editorial text column asking her to lead Ruqayya's campaign. Usage: python3 build/invite14.py"""
+"""v14 single invite story (4K, 9:16), second design: a wide hero panel of Tala Al-Khalil with a
+child, her portrait as a ringed medallion overlapping it, and a centred ask to lead Ruqayya's
+campaign. Usage: python3 build/invite14.py"""
 import numpy as np
 from PIL import Image
 
@@ -10,32 +11,24 @@ import film14 as v
 def build():
     cv = v.blank()
     f.box(cv, 0, 0, 1080, 10, 0, v.GOLD)
-    # tall photo panel on the left
-    v.panel(cv, v.M["tala_seated"], 60, 150, 520, 1420, fy=0.42, z=1.0, frame=0.7)
-    # text column on the right (RTL, right-aligned)
-    xr = 1020
-    w = f.twidth("دعوة خاصة", "AB", 36) + 70
-    f.frame_line(cv, xr - w, 170, xr, 240, 35, v.GOLD, 1, th=2)
-    f.text(cv, "دعوة خاصة", "AB", 36, xr - w / 2, 205, v.GOLD)
-    f.text(cv, "إلى", "AM", 48, xr, 330, v.MUTED, align="r")
-    f.text(cv, "تاله", "AX", 150, xr, 470, v.IVORY, align="r")
-    f.text(cv, "الخليل", "AX", 110, xr, 625, v.IVORY, align="r")
-    v.hline(cv, 600, xr, 735, 1, frm="r")
-    f.text(cv, "بادري", "AX", 140, xr, 865, v.GOLD, align="r")
-    f.text(cv, "بحملة", "AX", 88, xr, 1035, v.IVORY, align="r")
-    f.text(cv, "رقية", "AX", 88, xr, 1160, v.IVORY, align="r")
-    f.box(cv, 570, 1262, xr, 1378, 58, v.GOLD)
-    f.text(cv, "ووصّلي صوتها", "AX", 58, (570 + xr) / 2, 1320, v.BG)
-    # bottom strip: who she is helping
-    y = 1520
-    f.box(cv, 60, y, 1020, y + 230, 36, v.CARD)
-    f.frame_line(cv, 60, y, 1020, y + 230, 36, v.GOLD, 0.45, th=2)
-    cx, cy, r = 920, y + 115, 80
-    f.ring(cv, cx, cy, r + 8, v.GOLD, 1, th=3)
-    v.circle_photo(cv, v.M["selfie"], cx, cy, r, fy=0.4)
-    f.text(cv, "رقية لؤي", "AX", 64, 800, y + 80, v.IVORY, align="r")
-    f.text(cv, "21 سنة · كربلاء · تنتظر وقفتچ", "AM", 38, 800, y + 160, v.MUTED, align="r")
-    f.text(cv, "@tala_alkhalil", "PB", 40, 540, 1840, v.GOLD)
+    # hero panel + portrait medallion
+    v.panel(cv, v.M["tala_child"], 60, 140, 1020, 830, fy=0.42, fx=0.5, frame=0.7, r=40)
+    w = f.twidth("دعوة خاصة", "AB", 34) + 70
+    f.box(cv, 960 - w, 180, 960, 246, 33, v.BG, 0.85)
+    f.text(cv, "دعوة خاصة", "AB", 34, 960 - w / 2, 213, v.GOLD)
+    cx, cy, r = 540, 850, 150
+    f.disc(cv, cx, cy, r + 26, v.BG)
+    f.ring(cv, cx, cy, r + 12, v.GOLD, 1, th=5)
+    v.circle_photo(cv, v.M["tala_portrait"], cx, cy, r, fy=0.36)
+    # names
+    f.text(cv, "تاله الخليل", "AX", 88, 540, 1095, v.IVORY)
+    f.text(cv, "@tala_alkhalil", "PB", 38, 540, 1180, v.GOLD)
+    # the ask
+    f.text(cv, "بادري", "AX", 180, 540, 1345, v.GOLD)
+    f.text(cv, "بحملة رقية", "AX", 88, 540, 1535, v.IVORY)
+    f.box(cv, 240, 1640, 840, 1748, 54, v.GOLD)
+    f.text(cv, "ووصّلي صوتها", "AX", 58, 540, 1692, v.BG)
+    f.text(cv, "رقية لؤي · 21 سنة · كربلاء", "AM", 34, 540, 1850, v.MUTED)
     return cv
 
 
